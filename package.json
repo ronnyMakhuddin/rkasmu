@@ -1,0 +1,27 @@
+{
+  "name": "rkasmu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi RKAS SMK Mambaul Ulum — perencanaan, penatausahaan (BKU), SPJ, aset, dan pelaporan Dana BOSP/BPOPP",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed-referensi.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.3.0",
+    "lucide-react": "^1.88.0",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
