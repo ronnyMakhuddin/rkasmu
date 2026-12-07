@@ -38,7 +38,7 @@ export default async function Setup({ searchParams }) {
     <div className="grid min-h-screen place-items-center bg-gradient-to-br from-brand-800 to-brand-900 p-4">
       <form action={install} className="card w-full max-w-lg p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-xl bg-gold-400 text-brand-900"><GraduationCap /></span>
+          <img src="/logo.png" alt="Logo" className="h-14 w-14 object-contain" />
           <div>
             <h1 className="text-xl font-bold text-slate-900">Instalasi Aplikasi RKAS</h1>
             <p className="text-sm text-slate-500">Membuat tabel, memuat referensi ARKAS 2027 (±17.000 barang), dan akun admin.</p>
@@ -47,10 +47,10 @@ export default async function Setup({ searchParams }) {
         {dbErr && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{dbErr}</p>}
         {sp?.err && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">Lengkapi nama, username, dan kata sandi minimal 6 karakter.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2"><span className="label">Nama Sekolah</span><input name="sekolah" className="input" defaultValue="SMK Mambaul Ulum" /></label>
+          <label className="sm:col-span-2"><span className="label">Nama Sekolah</span><input name="sekolah" className="input" defaultValue="SMK Mamba'ul Ulum" /></label>
           <label><span className="label">Kepala Sekolah</span><input name="kepsek" className="input" /></label>
           <label><span className="label">Bendahara BOS</span><input name="bendahara" className="input" /></label>
-          <label><span className="label">Kota (tempat tanda tangan)</span><input name="kota" className="input" placeholder="Mojokerto" /></label>
+          <label><span className="label">Kota (tempat tanda tangan)</span><input name="kota" className="input" defaultValue="Mojokerto" /></label>
           <label><span className="label">Tahun Anggaran</span><input name="tahun" type="number" className="input" defaultValue={y} /></label>
           <hr className="sm:col-span-2 border-slate-200" />
           <label className="sm:col-span-2"><span className="label">Nama Admin</span><input name="nama" className="input" required /></label>

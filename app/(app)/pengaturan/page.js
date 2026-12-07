@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getSekolah } from "@/lib/tahun";
 import { migrate, seedReferensi } from "@/lib/setup";
 import { ROLES } from "@/lib/constants";
+import { logoUrl } from "@/lib/logo";
 import { PageHeader, Card, Field, Badge, Alert } from "@/components/ui";
 
 export const maxDuration = 60;
@@ -138,7 +139,7 @@ export default async function Pengaturan({ searchParams }) {
         <Card title="Logo Sekolah">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50">
-              {s.logo_url ? <img src={`/api/logo?v=${new Date(s.updated_at || 0).getTime()}`} alt="Logo sekolah" className="h-20 w-20 object-contain" /> : <span className="text-xs text-slate-400">Belum ada</span>}
+              <img src={logoUrl(s)} alt="Logo sekolah" className="h-20 w-20 object-contain" />
             </div>
             <form action={simpanLogo} className="flex flex-1 flex-wrap items-end gap-2">
               <Field label="Unggah logo (PNG/JPG/SVG, maks. 2 MB, latar transparan lebih baik)" className="min-w-64 flex-1">
@@ -148,7 +149,7 @@ export default async function Pengaturan({ searchParams }) {
             </form>
             {s.logo_url && <form action={simpanLogo}><input type="hidden" name="hapus" value="1" /><button className="btn-ghost text-red-600">Hapus</button></form>}
           </div>
-          <p className="mt-3 text-xs text-slate-500">Logo tampil di menu samping, halaman login, ikon tab browser, kop semua laporan, kwitansi, BAST, dan template nota.</p>
+          <p className="mt-3 text-xs text-slate-500">{s.logo_url ? "Memakai logo unggahan. Hapus untuk kembali ke logo bawaan." : "Memakai logo bawaan SMK Mamba'ul Ulum Mojokerto."} Logo tampil di menu samping, halaman login, ikon tab browser, kop semua laporan, kwitansi, BAST, dan template nota.</p>
         </Card>
 
         <Card title="Identitas Sekolah & Tim BOS (Pasal 65 Permendikdasmen 8/2026)">

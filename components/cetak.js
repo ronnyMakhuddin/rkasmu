@@ -1,14 +1,11 @@
 import { tgl, rp, angka, terbilang } from "@/lib/format";
+import { logoUrl } from "@/lib/logo";
 
 export function Kop({ s, judul, sub }) {
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, borderBottom: "3px double #000", paddingBottom: 6 }}>
-        {s.logo_url ? (
-          <img src={`/api/logo?v=${new Date(s.updated_at || 0).getTime()}`} alt="Logo" style={{ width: 72, height: 72, objectFit: "contain" }} />
-        ) : (
-          <div style={{ width: 62, height: 62, border: "2px solid #000", borderRadius: "50%", display: "grid", placeItems: "center", fontWeight: "bold", fontSize: 11, textAlign: "center", lineHeight: 1.1 }}>SMK<br />MU</div>
-        )}
+        <img src={logoUrl(s)} alt="Logo" style={{ width: 76, height: 76, objectFit: "contain" }} />
         <div style={{ flex: 1, textAlign: "center" }}>
           {s.yayasan && <div style={{ fontSize: 13, fontWeight: "bold" }}>{s.yayasan.toUpperCase()}</div>}
           <div style={{ fontSize: 18, fontWeight: "bold", letterSpacing: 1 }}>{(s.nama || "SMK MAMBAUL ULUM").toUpperCase()}</div>
@@ -17,7 +14,7 @@ export function Kop({ s, judul, sub }) {
           </div>
           <div style={{ fontSize: 11 }}>{[s.npsn && `NPSN ${s.npsn}`, s.telepon && `Telp. ${s.telepon}`, s.email].filter(Boolean).join(" · ")}</div>
         </div>
-        <div style={{ width: s.logo_url ? 72 : 62 }} />
+        <div style={{ width: 76 }} />
       </div>
       {judul && <div style={{ textAlign: "center", marginTop: 10, fontWeight: "bold", fontSize: 14, textDecoration: "underline" }}>{judul}</div>}
       {sub && <div style={{ textAlign: "center", fontSize: 12 }}>{sub}</div>}
@@ -74,7 +71,7 @@ export function Kwitansi({ s, b, blank = false }) {
     <div className="sheet half" style={{ position: "relative" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div style={{ fontSize: 11, display: "flex", gap: 8 }}>
-          {s.logo_url && <img src={`/api/logo?v=${new Date(s.updated_at || 0).getTime()}`} alt="" style={{ width: 46, height: 46, objectFit: "contain" }} />}
+          <img src={logoUrl(s)} alt="" style={{ width: 50, height: 50, objectFit: "contain" }} />
           <div>
           <b>{(s.nama || "SMK Mambaul Ulum").toUpperCase()}</b><br />
           {blank ? "Kode Kegiatan : ................" : <>Kode Kegiatan : {b.kegiatan_kode || "-"}</>}<br />

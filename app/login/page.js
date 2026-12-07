@@ -4,6 +4,7 @@ import { one } from "@/lib/db";
 import { createSession, getSession } from "@/lib/auth";
 import { isInstalled } from "@/lib/setup";
 import { GraduationCap } from "lucide-react";
+import { logoUrl } from "@/lib/logo";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function Login({ searchParams }) {
   if (await getSession()) redirect("/");
   const sp = await searchParams;
   const s = await one("SELECT nama, logo_url IS NOT NULL AS ada_logo, updated_at FROM sekolah WHERE id=1");
-  const logo = s?.ada_logo ? `/api/logo?v=${new Date(s.updated_at || 0).getTime()}` : null;
+  const logo = logoUrl(s);
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between bg-gradient-to-br from-brand-700 to-brand-900 p-10 text-white lg:flex">
