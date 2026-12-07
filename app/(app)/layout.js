@@ -1,6 +1,6 @@
 import Sidebar from "@/components/Sidebar";
 import { requireUser } from "@/lib/auth";
-import { getTahunAktif, getSekolah } from "@/lib/tahun";
+import { getTahunAktif, getSekolah, logoSrc } from "@/lib/tahun";
 import { isInstalled } from "@/lib/setup";
 import { redirect } from "next/navigation";
 
@@ -12,7 +12,7 @@ export default async function AppLayout({ children }) {
   const [tahun, sekolah] = await Promise.all([getTahunAktif(), getSekolah()]);
   return (
     <div className="min-h-screen">
-      <Sidebar user={user} tahun={tahun} sekolah={sekolah} />
+      <Sidebar user={user} tahun={tahun} sekolah={{ nama: sekolah.nama }} logo={logoSrc(sekolah)} />
       <main className="lg:pl-64">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
       </main>

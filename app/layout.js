@@ -3,6 +3,7 @@ import "./globals.css";
 export const metadata = {
   title: "RKAS SMK Mambaul Ulum",
   description: "Aplikasi perencanaan, penatausahaan, SPJ, aset, dan pelaporan Dana BOSP/BPOPP SMK Mambaul Ulum",
+  icons: { icon: "/api/logo" },
 };
 
 export default function RootLayout({ children }) {

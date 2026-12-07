@@ -31,7 +31,7 @@ const NAV = [
   { group: null, items: [{ href: "/pengaturan", label: "Pengaturan", icon: Settings }] },
 ];
 
-export default function Sidebar({ user, tahun, sekolah }) {
+export default function Sidebar({ user, tahun, sekolah, logo }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (h) => (h === "/" ? path === "/" : path === h || path.startsWith(h + "/"));
@@ -69,7 +69,7 @@ export default function Sidebar({ user, tahun, sekolah }) {
 
   const brand = (
     <div className="flex items-center gap-3 px-5 py-5">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold-400 text-brand-900"><GraduationCap size={22} /></span>
+      {logo ? <img src={logo} alt="Logo" className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-0.5" /> : <span className="grid h-10 w-10 place-items-center rounded-xl bg-gold-400 text-brand-900"><GraduationCap size={22} /></span>}
       <div className="min-w-0">
         <p className="truncate text-sm font-extrabold text-white">RKAS {tahun?.tahun}</p>
         <p className="truncate text-xs text-brand-100/80">{sekolah?.nama || "SMK Mambaul Ulum"}</p>

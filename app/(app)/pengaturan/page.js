@@ -33,6 +33,22 @@ async function simpanSekolah(fd) {
   redirect("/pengaturan?ok=sekolah");
 }
 
+async function simpanLogo(fd) {
+  "use server";
+  await requireUser(["admin", "kepsek", "bendahara"]);
+  if (fd.get("hapus") === "1") {
+    await q("UPDATE sekolah SET logo_url=NULL, updated_at=now() WHERE id=1");
+  } else {
+    const f = fd.get("logo");
+    if (!f || typeof f === "string" || !f.size) redirect("/pengaturan?err=logo");
+    if (!/^image\/(png|jpe?g|webp|svg\+xml|gif)$/.test(f.type) || f.size > 2 * 1024 * 1024) redirect("/pengaturan?err=logo");
+    const data = `data:${f.type};base64,${Buffer.from(await f.arrayBuffer()).toString("base64")}`;
+    await q("UPDATE sekolah SET logo_url=$1, updated_at=now() WHERE id=1", [data]);
+  }
+  revalidatePath("/", "layout");
+  redirect("/pengaturan?ok=logo");
+}
+
 async function tambahTahun(fd) {
   "use server";
   await requireUser(["admin", "kepsek", "bendahara"]);
@@ -101,8 +117,8 @@ async function muatUlangReferensi() {
   redirect("/pengaturan?ok=ref");
 }
 
-const MSG = { sekolah: "Identitas sekolah disimpan.", user: "Pengguna disimpan.", pw: "Kata sandi diganti.", ref: "Referensi ARKAS dimuat ulang.", salin: "RKAS berhasil disalin." };
-const ERR = { user: "Username wajib & kata sandi minimal 6 karakter.", pw: "Kata sandi lama salah atau kata sandi baru kurang dari 6 karakter." };
+const MSG = { sekolah: "Identitas sekolah disimpan.", user: "Pengguna disimpan.", pw: "Kata sandi diganti.", ref: "Referensi ARKAS dimuat ulang.", salin: "RKAS berhasil disalin.", logo: "Logo sekolah diperbarui." };
+const ERR = { user: "Username wajib & kata sandi minimal 6 karakter.", pw: "Kata sandi lama salah atau kata sandi baru kurang dari 6 karakter.", logo: "Pilih file gambar PNG/JPG/WEBP/SVG maksimal 2 MB." };
 
 export default async function Pengaturan({ searchParams }) {
   const me = await requireUser();
@@ -118,6 +134,22 @@ export default async function Pengaturan({ searchParams }) {
       <div className="space-y-4">
         {sp?.ok && <Alert tone="green">{MSG[sp.ok]}</Alert>}
         {sp?.err && <Alert tone="red">{ERR[sp.err]}</Alert>}
+
+        <Card title="Logo Sekolah">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-50">
+              {s.logo_url ? <img src={`/api/logo?v=${new Date(s.updated_at || 0).getTime()}`} alt="Logo sekolah" className="h-20 w-20 object-contain" /> : <span className="text-xs text-slate-400">Belum ada</span>}
+            </div>
+            <form action={simpanLogo} className="flex flex-1 flex-wrap items-end gap-2">
+              <Field label="Unggah logo (PNG/JPG/SVG, maks. 2 MB, latar transparan lebih baik)" className="min-w-64 flex-1">
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="input file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-brand-700" />
+              </Field>
+              <button className="btn-primary">Simpan Logo</button>
+            </form>
+            {s.logo_url && <form action={simpanLogo}><input type="hidden" name="hapus" value="1" /><button className="btn-ghost text-red-600">Hapus</button></form>}
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Logo tampil di menu samping, halaman login, ikon tab browser, kop semua laporan, kwitansi, BAST, dan template nota.</p>
+        </Card>
 
         <Card title="Identitas Sekolah & Tim BOS (Pasal 65 Permendikdasmen 8/2026)">
           <form action={simpanSekolah} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
