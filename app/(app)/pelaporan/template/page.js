@@ -9,6 +9,8 @@ const T = [
   { j: "bast", icon: PackageCheck, title: "Berita Acara Serah Terima", desc: "BAST bernomor untuk setiap belanja modal/aset, lengkap dengan kode label." },
   { j: "daftar-hadir", icon: Users, title: "Daftar Hadir Kegiatan", desc: "Bukti pelaksanaan kegiatan; jumlah hadir harus sesuai konsumsi." },
   { j: "honor", icon: HandCoins, title: "Daftar Penerimaan Honor/Upah", desc: "Dengan NIK/NPWP, PPh 21, rekening penerima, dan tanda tangan." },
+  { href: "/cetak/penyusunan", icon: NotebookPen, title: "Rapat Penyusunan RKAS", desc: "Undangan, daftar hadir (Kepsek, Tim BOSP, Komite, warga sekolah), notulen & lampiran foto — simpan untuk uji fisik auditor." },
+  { href: "/perencanaan/kak", icon: PackageCheck, title: "KAK Perbaikan Bangunan", desc: "Kerangka Acuan Kerja perbaikan ringan (maks. Rp 17,4 juta) sesuai format Cabdin, ditandatangani Kepsek." },
   { j: "notulen", icon: NotebookPen, title: "Undangan & Notulen", desc: "Bukti perencanaan dan hasil rapat/kegiatan." },
 ];
 
@@ -24,7 +26,7 @@ export default async function Template() {
         {T.map((x) => {
           const Icon = x.icon;
           return (
-            <Link key={x.j} href={`/cetak/template?jenis=${x.j}`} target="_blank" className="card flex gap-3 p-4 transition hover:border-brand-600">
+            <Link key={x.j || x.href} href={x.href || `/cetak/template?jenis=${x.j}`} target={x.href?.startsWith("/perencanaan") ? undefined : "_blank"} className="card flex gap-3 p-4 transition hover:border-brand-600">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><Icon size={20} /></span>
               <div><p className="font-semibold text-slate-900">{x.title}</p><p className="text-xs text-slate-500">{x.desc}</p></div>
             </Link>

@@ -27,8 +27,8 @@ async function simpanSekolah(fd) {
   const cols = FIELDS.map((f) => f[0]);
   const vals = cols.map((c) => (fd.get(c) || "").toString().trim() || null);
   const sets = cols.map((c, i) => `${c}=$${i + 1}`).join(", ");
-  await q(`UPDATE sekolah SET ${sets}, status=$${cols.length + 1}, batas_kas_tunai=$${cols.length + 2}, ppn_persen=$${cols.length + 3}, updated_at=now() WHERE id=1`, [
-    ...vals, fd.get("status") || "swasta", Number(fd.get("batas_kas_tunai") || 5000000), Number(fd.get("ppn_persen") || 11),
+  await q(`UPDATE sekolah SET ${sets}, status=$${cols.length + 1}, batas_kas_tunai=$${cols.length + 2}, ppn_persen=$${cols.length + 3}, batas_perbaikan=$${cols.length + 4}, updated_at=now() WHERE id=1`, [
+    ...vals, fd.get("status") || "swasta", Number(fd.get("batas_kas_tunai") || 5000000), Number(fd.get("ppn_persen") || 11), Number(fd.get("batas_perbaikan") || 17400000),
   ]);
   revalidatePath("/", "layout");
   redirect("/pengaturan?ok=sekolah");
@@ -165,6 +165,7 @@ export default async function Pengaturan({ searchParams }) {
             </Field>
             <Field label="Batas Saldo Kas Tunai (Rp)"><input name="batas_kas_tunai" type="number" defaultValue={Number(s.batas_kas_tunai || 5000000)} className="input" /></Field>
             <Field label="Tarif PPN efektif (%)" hint="11% (12% × DPP 11/12)"><input name="ppn_persen" type="number" step="0.01" defaultValue={Number(s.ppn_persen || 11)} className="input" /></Field>
+            <Field label="Batas nilai perbaikan bangunan ringan (Rp)" hint="Batas kapitalisasi Pergub Jatim 52/2024: 17.400.000"><input name="batas_perbaikan" type="number" defaultValue={Number(s.batas_perbaikan || 17400000)} className="input" /></Field>
             <div className="sm:col-span-2 lg:col-span-3"><button className="btn-primary">Simpan Identitas</button></div>
           </form>
         </Card>

@@ -1,5 +1,6 @@
 import { q } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { cekLarangan } from "@/lib/aturan";
 
 // Pencarian referensi barang/jasa ARKAS 2027 (HPS/harga maksimal)
 export async function GET(req) {
@@ -19,5 +20,5 @@ export async function GET(req) {
      WHERE ${where.join(" AND ")} ORDER BY length(b.nama), b.nama LIMIT 30`,
     params
   );
-  return Response.json(rows);
+  return Response.json(rows.map((r) => ({ ...r, larangan: cekLarangan(r.nama, r.rekening_nama) })));
 }

@@ -17,7 +17,7 @@ export default async function Dashboard({ searchParams }) {
   const t = await getTahunAktif();
   const s = await getSekolah();
   const [val, rows, items, terima, spj, pajak, aset, rekon] = await Promise.all([
-    validasiRkas(t.id, s), bkuDenganSaldo(t.id), realisasiItem(t.id), penerimaan(t.id), daftarSpj(t.id),
+    validasiRkas(t.id, s, t), bkuDenganSaldo(t.id), realisasiItem(t.id), penerimaan(t.id), daftarSpj(t.id),
     q("SELECT count(*)::int n, COALESCE(sum(nominal),0) total FROM bku WHERE tahun_id=$1 AND jenis='pajak_pungut' AND setor_id IS NULL", [t.id]),
     q("SELECT count(*) FILTER (WHERE NOT sudah_label)::int tl, count(*) FILTER (WHERE NOT sudah_foto)::int tf FROM aset WHERE tahun_id=$1", [t.id]),
     q("SELECT bulan FROM rekonsiliasi WHERE tahun_id=$1", [t.id]),

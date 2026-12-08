@@ -6,6 +6,7 @@ import { requireUser, canEdit, canApprove } from "@/lib/auth";
 import { getTahunAktif, getSekolah, getSumberDana } from "@/lib/tahun";
 import { KOMPONEN, komponenNama } from "@/lib/constants";
 import { validasiRkas } from "@/lib/validasi";
+import { cekLarangan, REK_PERBAIKAN, TAHAP_PENYUSUNAN } from "@/lib/aturan";
 import { rp, tgl, today } from "@/lib/format";
 import { PageHeader, Card, Badge, Empty, Alert } from "@/components/ui";
 import RkasForm from "@/components/RkasForm";
@@ -22,6 +23,10 @@ async function simpan(fd) {
   if (!(await editable())) redirect("/perencanaan/rkas?err=kunci");
   const t = await getTahunAktif();
   const keg = await one("SELECT * FROM ref_kegiatan WHERE kode=$1", [fd.get("kegiatan_kode")]);
+  const rekNama = (await one("SELECT nama FROM ref_rekening WHERE kode=$1", [fd.get("rekening_kode")]))?.nama || "";
+  const larang = cekLarangan(String(fd.get("uraian") || ""), rekNama);
+  if (larang) redirect(`/perencanaan/rkas?err=larang&x=${encodeURIComponent(larang)}`);
+  if (REK_PERBAIKAN.includes(String(fd.get("rekening_kode")))) redirect("/perencanaan/rkas?err=kak");
   const v = [
     t.id, Number(fd.get("sumber_dana_id")) || null, keg?.kode, keg?.uraian, keg?.komponen, fd.get("rekening_kode"), fd.get("barang_id") || null,
     fd.get("uraian"), fd.get("spesifikasi") || null, fd.get("satuan") || null, Number(fd.get("volume") || 0), Number(fd.get("harga_satuan") || 0),
@@ -42,8 +47,19 @@ async function hapus(fd) {
   "use server";
   await requireUser(["admin", "bendahara", "operator"]);
   if (!(await editable())) redirect("/perencanaan/rkas?err=kunci");
-  await q("DELETE FROM rkas_item WHERE id=$1", [Number(fd.get("id"))]);
+  await q("DELETE FROM rkas_item WHERE id=$1 AND kak_id IS NULL", [Number(fd.get("id"))]);
   revalidatePath("/perencanaan/rkas");
+}
+
+async function simpanPenyusunan(fd) {
+  "use server";
+  await requireUser(["admin", "bendahara", "operator", "kepsek"]);
+  const t = await getTahunAktif();
+  const py = {};
+  for (const x of TAHAP_PENYUSUNAN) py[x.key] = fd.get(`py_${x.key}`) === "on";
+  for (const k of ["tanggal_rapat", "tempat_rapat", "peserta", "hasil"]) py[k] = String(fd.get(k) || "");
+  await q("UPDATE tahun_anggaran SET penyusunan=$2::jsonb WHERE id=$1", [t.id, JSON.stringify(py)]);
+  redirect("/perencanaan/rkas?ok=py");
 }
 
 async function ubahStatus(fd) {
@@ -71,7 +87,7 @@ export default async function Rkas({ searchParams }) {
     getSumberDana(t.id),
     q(`SELECT r.*, sd.nama AS sumber_nama FROM rkas_item r LEFT JOIN sumber_dana sd ON sd.id=r.sumber_dana_id WHERE r.tahun_id=$1
        ${sp?.k ? "AND r.komponen = $2" : ""} ORDER BY r.komponen NULLS LAST, r.kegiatan_kode, r.id`, sp?.k ? [t.id, sp.k] : [t.id]),
-    validasiRkas(t.id, sekolah),
+    validasiRkas(t.id, sekolah, t),
   ]);
   const edit = sp?.edit ? await one("SELECT * FROM rkas_item WHERE id=$1", [Number(sp.edit)]) : null;
   const bisaUbah = canEdit(me) && t.status_rkas === "draft";
@@ -102,8 +118,36 @@ export default async function Rkas({ searchParams }) {
       </PageHeader>
 
       <div className="space-y-4">
+        {sp?.err === "larang" && <Alert tone="red" title="Belanja tidak boleh dianggarkan">“{sp.x}” termasuk belanja yang dilarang (cetak sampul raport, sampul ijazah, cetak ijazah, cetak kalender).</Alert>}
+        {sp?.err === "kak" && <Alert tone="red" title="Gunakan KAK Perbaikan Bangunan">Belanja bahan bangunan dan upah tukang dianggarkan lewat menu <Link className="underline" href="/perencanaan/kak">KAK Perbaikan Bangunan</Link> (kategori ringan, maks. Rp 17.400.000 per perbaikan).</Alert>}
+        {sp?.ok === "py" && <Alert tone="green">Tahapan penyusunan RKAS disimpan.</Alert>}
         {sp?.err === "kunci" && <Alert tone="red">RKAS sedang diajukan/disahkan dan terkunci. Buat revisi untuk mengubah.</Alert>}
         {sumber.length === 0 && <Alert tone="yellow" title="Isi pagu terlebih dahulu">Tambahkan sumber dana di menu <Link className="underline" href="/perencanaan/sumber-dana">Pagu & Sumber Dana</Link>.</Alert>}
+
+        <details className="card group" open={!TAHAP_PENYUSUNAN.every((x) => t.penyusunan?.[x.key])}>
+          <summary className="flex cursor-pointer items-center justify-between px-5 py-3 text-sm font-bold text-slate-900">
+            <span>Tahapan Penyusunan RKAS ({TAHAP_PENYUSUNAN.filter((x) => t.penyusunan?.[x.key]).length}/{TAHAP_PENYUSUNAN.length})</span>
+            <Link href="/cetak/penyusunan" target="_blank" className="btn-outline btn-sm">Cetak Undangan, Daftar Hadir & Notulen Rapat</Link>
+          </summary>
+          <form action={simpanPenyusunan} className="grid gap-4 border-t border-slate-100 p-5 lg:grid-cols-2">
+            <div className="space-y-2">
+              {TAHAP_PENYUSUNAN.map((x, i) => (
+                <label key={x.key} className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name={`py_${x.key}`} defaultChecked={!!t.penyusunan?.[x.key]} className="mt-0.5 h-4 w-4 accent-emerald-700" />
+                  <span>{i + 1}. {x.label}</span>
+                </label>
+              ))}
+              <p className="pt-1 text-xs text-slate-500">Hasil kesepakatan pembahasan bersama menjadi dasar kebutuhan anggaran 1 tahun. Simpan foto dan notulen untuk uji fisik auditor.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label><span className="label">Tanggal rapat pembahasan</span><input type="date" name="tanggal_rapat" defaultValue={t.penyusunan?.tanggal_rapat || ""} className="input" /></label>
+              <label><span className="label">Tempat</span><input name="tempat_rapat" defaultValue={t.penyusunan?.tempat_rapat || ""} className="input" /></label>
+              <label className="sm:col-span-2"><span className="label">Peserta (Kepsek, Tim BOSP, Komite, warga sekolah)</span><input name="peserta" defaultValue={t.penyusunan?.peserta || ""} className="input" /></label>
+              <label className="sm:col-span-2"><span className="label">Ringkasan hasil / kesepakatan (masuk ke notulen)</span><textarea name="hasil" rows={4} defaultValue={t.penyusunan?.hasil || ""} className="input" /></label>
+              <div><button className="btn-primary btn-sm">Simpan Tahapan</button></div>
+            </div>
+          </form>
+        </details>
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Card title="Validasi Juknis BOSP" className="lg:col-span-1">
@@ -155,7 +199,7 @@ export default async function Rkas({ searchParams }) {
                     ...its.map((it) => (
                       <tr key={it.id}>
                         <td>
-                          <p className="font-medium text-slate-900">{it.uraian} {it.is_buku && <Badge tone="blue">buku</Badge>}</p>
+                          <p className="font-medium text-slate-900">{it.uraian} {it.is_buku && <Badge tone="blue">buku</Badge>} {it.kak_id && <Link href={`/perencanaan/kak?edit=${it.kak_id}`}><Badge tone="yellow">KAK</Badge></Link>}</p>
                           <p className="text-xs text-slate-400">{it.rekening_kode}{it.spesifikasi ? ` · ${it.spesifikasi}` : ""}</p>
                           {Number(it.harga_maks) > 0 && Number(it.harga_satuan) > Number(it.harga_maks) && <p className="text-xs text-red-600">Melebihi harga maks Rp {Number(it.harga_maks).toLocaleString("id-ID")}</p>}
                         </td>
@@ -165,8 +209,8 @@ export default async function Rkas({ searchParams }) {
                         <td>T{it.tahap}/{it.bulan}</td>
                         <td className="text-xs">{it.sumber_nama}</td>
                         <td className="whitespace-nowrap text-right">
-                          {bisaUbah && <Link href={`?edit=${it.id}`} className="btn-ghost btn-sm">Ubah</Link>}
-                          {bisaUbah && <form action={hapus} className="inline"><input type="hidden" name="id" value={it.id} /><button className="btn-ghost btn-sm text-red-600">Hapus</button></form>}
+                          {bisaUbah && !it.kak_id && <Link href={`?edit=${it.id}`} className="btn-ghost btn-sm">Ubah</Link>}
+                          {bisaUbah && !it.kak_id && <form action={hapus} className="inline"><input type="hidden" name="id" value={it.id} /><button className="btn-ghost btn-sm text-red-600">Hapus</button></form>}
                         </td>
                       </tr>
                     )),

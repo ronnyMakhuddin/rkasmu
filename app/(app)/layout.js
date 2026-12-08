@@ -1,13 +1,14 @@
 import Sidebar from "@/components/Sidebar";
 import { requireUser } from "@/lib/auth";
 import { getTahunAktif, getSekolah, logoSrc } from "@/lib/tahun";
-import { isInstalled } from "@/lib/setup";
+import { isInstalled, ensureSchema } from "@/lib/setup";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }) {
   if (!(await isInstalled())) redirect("/setup");
+  await ensureSchema();
   const user = await requireUser();
   const [tahun, sekolah] = await Promise.all([getTahunAktif(), getSekolah()]);
   return (

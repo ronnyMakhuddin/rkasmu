@@ -34,6 +34,7 @@ export default async function Pelaporan() {
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <L href="/cetak/rkas" icon={ClipboardList} title="Dokumen RKAS" desc="Penerimaan & rincian belanja per komponen, lembar pengesahan" />
         <L href="/cetak/anggaran-kas" icon={CalendarRange} title="Anggaran Kas" desc="Rencana per bulan dan per tahap" />
+        <L href="/cetak/penyusunan" icon={ClipboardList} title="Rapat Penyusunan RKAS" desc="Undangan, daftar hadir, notulen & lembar foto" />
       </div>
 
       <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-500">Penatausahaan (bulanan)</h2>

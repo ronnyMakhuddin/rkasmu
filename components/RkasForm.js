@@ -75,7 +75,7 @@ export default function RkasForm({ action, kegiatan, rekening, sumber, item, tah
             {cari && <p className="px-3 py-2 text-xs text-slate-400">Mencari…</p>}
             {hasil.map((b) => (
               <button type="button" key={b.id} onClick={() => pilih(b)} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-brand-50">
-                <span className="font-medium text-slate-900">{b.nama}</span>
+                <span className="font-medium text-slate-900">{b.nama}</span>{b.larangan && <span className="ml-2 rounded bg-red-100 px-1.5 text-[11px] font-semibold text-red-700">tidak boleh dianggarkan</span>}
                 <span className="mt-0.5 block text-xs text-slate-500">{b.kode_rekening} · {b.rekening_nama} · maks Rp {fmt(b.harga_maks)}/{b.satuan}</span>
               </button>
             ))}
@@ -83,6 +83,7 @@ export default function RkasForm({ action, kegiatan, rekening, sumber, item, tah
         )}
       </div>
 
+      <p className="sm:col-span-6 text-[11px] text-slate-500">Tidak boleh dianggarkan: cetak sampul raport, cetak sampul ijazah, cetak ijazah, cetak kalender. Perbaikan bangunan (bahan bangunan & upah tukang) lewat menu KAK Perbaikan Bangunan.</p>
       <label className="sm:col-span-6"><span className="label">Rekening Belanja</span>
         <select name="rekening_kode" required value={rek} onChange={(e) => setRek(e.target.value)} className="input">
           <option value="">— pilih rekening —</option>

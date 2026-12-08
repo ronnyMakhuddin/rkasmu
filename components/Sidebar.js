@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard, Wallet, ClipboardList, CalendarRange, BookOpen, Receipt, Landmark, Banknote,
-  FileCheck2, Boxes, FileBarChart, FileText, Settings, LogOut, Menu, X, GraduationCap,
+  FileCheck2, Boxes, FileBarChart, FileText, Settings, LogOut, Menu, X, GraduationCap, Hammer,
 } from "lucide-react";
 
 const NAV = [
@@ -12,6 +12,7 @@ const NAV = [
   { group: "1. Perencanaan", items: [
     { href: "/perencanaan/sumber-dana", label: "Pagu & Sumber Dana", icon: Wallet },
     { href: "/perencanaan/rkas", label: "Penyusunan RKAS", icon: ClipboardList },
+    { href: "/perencanaan/kak", label: "KAK Perbaikan Bangunan", icon: Hammer },
     { href: "/perencanaan/anggaran-kas", label: "Anggaran Kas", icon: CalendarRange },
   ] },
   { group: "2. Penatausahaan", items: [

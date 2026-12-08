@@ -5,6 +5,6 @@ const nextConfig = {
     "/pengaturan": ["./data/**/*", "./lib/schema.sql"],
   },
   serverExternalPackages: ["pg"],
-  experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
 };
 export default nextConfig;

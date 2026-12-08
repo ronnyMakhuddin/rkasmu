@@ -195,3 +195,38 @@ CREATE TABLE IF NOT EXISTS kas_opname (
 INSERT INTO sekolah (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE bku ADD COLUMN IF NOT EXISTS setor_id INT;
+
+-- v2: KAK perbaikan bangunan ringan, tahapan penyusunan RKAS
+ALTER TABLE sekolah ADD COLUMN IF NOT EXISTS batas_perbaikan NUMERIC DEFAULT 17400000;
+ALTER TABLE tahun_anggaran ADD COLUMN IF NOT EXISTS penyusunan JSONB DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS kak_perbaikan (
+  id SERIAL PRIMARY KEY,
+  tahun_id INT REFERENCES tahun_anggaran(id) ON DELETE CASCADE,
+  judul TEXT NOT NULL,
+  lokasi TEXT,
+  kategori TEXT DEFAULT 'ringan',
+  kegiatan_kode TEXT,
+  latar_belakang TEXT,
+  maksud TEXT,
+  tujuan TEXT,
+  spesifikasi TEXT,
+  metode TEXT,
+  volume_pekerjaan TEXT,
+  jadwal TEXT,
+  bulan INT DEFAULT 7,
+  tahap INT DEFAULT 2,
+  sumber_dana_id INT REFERENCES sumber_dana(id) ON DELETE SET NULL,
+  rekening_alat TEXT,
+  rincian JSONB DEFAULT '[]'::jsonb,
+  foto_lokasi TEXT,
+  foto_dapodik TEXT,
+  tanggal DATE,
+  status TEXT DEFAULT 'draft', -- draft | ditandatangani | diserahkan
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE rkas_item ADD COLUMN IF NOT EXISTS kak_id INT REFERENCES kak_perbaikan(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS schema_meta (id INT PRIMARY KEY DEFAULT 1, versi INT NOT NULL);
+INSERT INTO schema_meta (id, versi) VALUES (1, 2) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 2);
