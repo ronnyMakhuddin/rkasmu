@@ -9,7 +9,6 @@ import { rp } from "@/lib/format";
 import { PageHeader, Card, Alert, Empty } from "@/components/ui";
 import TahapanForm from "@/components/TahapanForm";
 import BerkasTahapan from "@/components/BerkasTahapan";
-import UnggahRapor from "@/components/UnggahRapor";
 import KebutuhanKeRkas from "@/components/KebutuhanKeRkas";
 import { CheckCircle2, Circle, Printer, ArrowRight, ClipboardList } from "lucide-react";
 
@@ -110,7 +109,7 @@ export default async function Tahapan({ searchParams }) {
             <Alert tone="yellow" title="Periksa urutan tanggal">{janggal.join(", ")} tercatat setelah tanggal rapat, padahal hasilnya menjadi bahan rapat.</Alert>
           )}
 
-          {langkah === "rapor" && <UnggahRapor tahunId={t.id} terisi={!!py.rapor_data?.rows?.length} />}
+          {langkah === "rapor" && <Alert tone="blue">{py.rapor_data?.rows?.length ? "Isi di bawah berasal dari rapor yang diunggah. Untuk menggantinya, buka" : "Supaya terisi otomatis, unggah Excel rapor di"} <Link href="/perencanaan/rapor" className="font-semibold underline">Unggah Rapor</Link>.</Alert>}
           <Card title={JUDUL[langkah]} action={cetak.length > 0 && (
             <span className="flex shrink-0 flex-wrap justify-end gap-2 pl-3">{cetak.map(([b, l]) => <Link key={b} href={`/cetak/penyusunan?bagian=${b}`} target="_blank" className="btn-outline btn-sm"><Printer size={14} /> {l}</Link>)}</span>
           )}>
