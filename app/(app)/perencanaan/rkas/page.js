@@ -10,7 +10,7 @@ import { cekLarangan, REK_PERBAIKAN, TAHAP_PENYUSUNAN } from "@/lib/aturan";
 import { rp, tgl, today } from "@/lib/format";
 import { PageHeader, Card, Badge, Empty, Alert } from "@/components/ui";
 import RkasForm from "@/components/RkasForm";
-import { CheckCircle2, XCircle, Printer } from "lucide-react";
+import { CheckCircle2, XCircle, Printer, FileSpreadsheet } from "lucide-react";
 
 async function editable() {
   const t = await getTahunAktif();
@@ -103,6 +103,7 @@ export default async function Rkas({ searchParams }) {
       <PageHeader title="Penyusunan RKAS" subtitle={`Tahun Anggaran ${t.tahun} · Versi ${t.versi}${t.tanggal_pengesahan ? ` · disahkan ${tgl(t.tanggal_pengesahan)}` : ""}`}>
         <Badge tone={tone}>{label}</Badge>
         <Link href="/cetak/rkas" target="_blank" className="btn-outline"><Printer size={16} /> Cetak RKAS</Link>
+        {bisaUbah && <Link href="/perencanaan/rkas/import" className="btn-outline"><FileSpreadsheet size={16} /> Import Excel</Link>}
         {t.status_rkas === "draft" && canEdit(me) && (
           <form action={ubahStatus}><input type="hidden" name="to" value="diajukan" /><button className="btn-primary">Ajukan Pengesahan</button></form>
         )}
