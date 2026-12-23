@@ -9,6 +9,9 @@ Stack: Next.js 16 (App Router, server actions) · Tailwind CSS 4 · Neon Postgre
 | Tahap | Menu | Isi |
 |---|---|---|
 | 1. Perencanaan | Pagu & Sumber Dana | BOSP Reguler/Kinerja/Afirmasi, BPOPP, BOSDA, SiLPA; pagu tahap I & II |
+| | Hasil Analisis Rapor | Prioritas, rekomendasi, indikator, dan subindikator dari Rapor Pendidikan; yang dipilih langsung masuk RKJM dan RKT. Indikator Kurang yang tidak diberi rekomendasi oleh rapor ditandai |
+| | RKJM | Rencana 4 tahun: visi, misi, tujuan, dan program yang dibuat dari indikator Rapor Pendidikan; target per tahun terisi sebagai saran (separuh jarak ke 100 dalam 4 tahun) dan bisa diubah |
+| | RKT | Kegiatan tahun berjalan per program RKJM, mengikuti kolom Lembar Kerja RKT Rapor Pendidikan; kegiatan berbiaya diteruskan ke telaah kebutuhan lalu RKAS |
 | | Penyusunan RKAS | Pilih kode kegiatan ARKAS, cari barang dari referensi HPS (harga maksimal), rekening otomatis; validasi Pasal 42 (buku ≥10%, pemeliharaan ≤20%, honor ≤40% swasta/20% negeri), RKAS seimbang; alur Draf → Diajukan → Disahkan → Revisi |
 | | Tahapan Penyusunan | Enam tahap sebelum RKAS disusun: tinjauan Rapor Pendidikan (unggah Excel unduhannya, terisi otomatis), evaluasi BOSP tahun berjalan, telaah kebutuhan, rapat, foto, notulen & daftar hadir. Tercentang otomatis bila data dan bukti lengkap; kebutuhan hasil telaah dimasukkan ke RKAS menurut prioritas dan sisa pagu |
 | | Import RKAS | Unduh template Excel (dropdown kegiatan, rekening, sumber dana), unggah, periksa per baris, lalu simpan sekaligus |

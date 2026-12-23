@@ -246,5 +246,17 @@ CREATE INDEX IF NOT EXISTS penyusunan_berkas_tahun_idx ON penyusunan_berkas(tahu
 ALTER TABLE rkas_item ADD COLUMN IF NOT EXISTS kebutuhan_id TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS rkas_item_kebutuhan_idx ON rkas_item(tahun_id, kebutuhan_id) WHERE kebutuhan_id IS NOT NULL;
 
+-- v4: RKJM (4 tahun) dan RKT per tahun anggaran
+CREATE TABLE IF NOT EXISTS rkjm (
+  id SERIAL PRIMARY KEY,
+  tahun_awal INT UNIQUE NOT NULL,
+  visi TEXT, misi TEXT, tujuan TEXT,
+  tanggal DATE,
+  tahun_rapor TEXT,
+  program JSONB DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE tahun_anggaran ADD COLUMN IF NOT EXISTS rkt JSONB DEFAULT '{}'::jsonb;
+
 CREATE TABLE IF NOT EXISTS schema_meta (id INT PRIMARY KEY DEFAULT 1, versi INT NOT NULL);
-INSERT INTO schema_meta (id, versi) VALUES (1, 3) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 3);
+INSERT INTO schema_meta (id, versi) VALUES (1, 4) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 4);

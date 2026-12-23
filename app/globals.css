@@ -46,10 +46,19 @@ body { @apply bg-slate-50 text-slate-700 antialiased; }
 .sheet { width: 210mm; min-height: 297mm; margin: 0 auto 16px; padding: 14mm 14mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
 .sheet.landscape { width: 297mm; min-height: 210mm; }
 .sheet.half { min-height: 148mm; }
+.cover { display: flex; flex-direction: column; }
+.cover > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 4px double #000; padding: 22mm 12mm; text-align: center; }
+/* Dokumen gabungan memuat halaman tegak dan mendatar sekaligus. */
+@page tegak { size: A4 portrait; margin: 8mm; }
+@page mendatar { size: A4 landscape; margin: 8mm; }
 @media print {
+  .dokumen .sheet { page: tegak; padding: 4mm; }
+  .dokumen .sheet.landscape { page: mendatar; }
+  .dokumen .sheet.cover { min-height: 278mm; }
   .no-print { display: none !important; }
   body { background: #fff !important; }
   .sheet { box-shadow: none; margin: 0; padding: 10mm; width: auto; min-height: auto; page-break-after: always; }
+  .sheet.landscape { width: auto; min-height: auto; }
   .sheet:last-child { page-break-after: auto; }
   @page { margin: 8mm; }
 }
