@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTahunAktif } from "@/lib/tahun";
-import { getAnalisis, getRkjm } from "@/lib/rencana-data";
-import { urutIndikator } from "@/lib/rencana";
+import { denganTren, getAnalisis, getRkjm } from "@/lib/rencana-data";
+import { ringkasTren, tulisSkor, urutIndikator } from "@/lib/rencana";
 import { CAPAIAN } from "@/lib/tahapan";
 import { PageHeader, Card, Alert, Badge, Empty } from "@/components/ui";
 import AnalisisRapor from "@/components/AnalisisRapor";
 import { ArrowRight, Printer } from "lucide-react";
 
 const TAB = { prioritas: "Prioritas", rekomendasi: "Semua rekomendasi", indikator: "Indikator utama", sub: "Subindikator" };
+const WARNA = { "-1": "text-red-700", 0: "text-slate-700", 1: "text-emerald-700" };
 const NADA = { kurang: "red", sedang: "yellow", baik: "green", nihil: "slate" };
 
 export default async function Analisis({ searchParams }) {
   await requireUser();
   const sp = await searchParams;
   const t = await getTahunAktif();
-  const [rapor, rkjm] = await Promise.all([getAnalisis(t), getRkjm(t.tahun)]);
+  const [rapor, rkjm] = await Promise.all([getAnalisis(t).then(denganTren), getRkjm(t.tahun)]);
   const rows = rapor.rows || [], rekom = rapor.rekomendasi || [];
   const tab = Object.hasOwn(TAB, sp?.tab || "") ? sp.tab : "prioritas";
   const diRkt = new Set((t.rkt?.rows || []).map((k) => k.rekom_id)), diRkjm = new Set((rkjm?.program || []).map((p) => p.kode));
@@ -46,9 +47,21 @@ export default async function Analisis({ searchParams }) {
           {!rapor.rekomendasi && <div className="mb-4"><Alert tone="yellow">Rekomendasi belum terbaca. Unggah ulang Excel rapor di <Link href="/perencanaan/rapor" className="font-semibold underline">Unggah Rapor</Link>.</Alert></div>}
           {tab === "prioritas" || tab === "rekomendasi" ? <AnalisisRapor key={tab} baris={baris} tahunId={t.id} /> : (
             <div className="overflow-x-auto">
+              {rapor.tahun_tren.length < 3 && <p className="mb-3 text-sm text-slate-600">Untuk melihat tren lebih panjang, unggah rapor tahun-tahun sebelumnya di <Link href="/perencanaan/rapor" className="font-semibold text-brand-700 underline">Unggah Rapor</Link>.</p>}
               <table className="tbl">
-                <thead><tr><th>Indikator</th><th>Capaian</th><th className="num">Skor</th><th className="num">Tahun sebelumnya</th></tr></thead>
-                <tbody>{tabel.map((r) => <tr key={`${r.kode}${r.indikator}`}><td className="text-slate-900">{r.kode} {r.indikator}</td><td><Badge tone={NADA[r.capaian]}>{CAPAIAN[r.capaian] || "-"}</Badge></td><td className="num">{r.skor || "-"}</td><td className="num">{r.skor_lalu || "-"}</td></tr>)}</tbody>
+                <thead><tr><th>Indikator</th><th>Capaian</th>{rapor.tahun_tren.map((th) => <th key={th} className="num">{th}</th>)}<th className="num">Perubahan</th><th>Catatan</th></tr></thead>
+                <tbody>{tabel.map((r) => {
+                  const x = ringkasTren(r.kode, r.tren);
+                  return (
+                    <tr key={`${r.kode}${r.indikator}`}>
+                      <td className="min-w-52 text-slate-900">{r.kode} {r.indikator}</td>
+                      <td><Badge tone={NADA[r.capaian]}>{CAPAIAN[r.capaian] || "-"}</Badge></td>
+                      {rapor.tahun_tren.map((th) => <td key={th} className="num">{r.tren.find((v) => v.tahun === th)?.skor || "-"}</td>)}
+                      <td className={`num font-medium ${WARNA[x.nada]}`}>{x.selisih === null ? "-" : `${x.selisih > 0 ? "+" : ""}${tulisSkor(x.selisih)}`}</td>
+                      <td className="min-w-48 text-slate-600">{x.catatan}</td>
+                    </tr>
+                  );
+                })}</tbody>
               </table>
             </div>
           )}

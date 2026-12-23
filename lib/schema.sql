@@ -258,5 +258,13 @@ CREATE TABLE IF NOT EXISTS rkjm (
 );
 ALTER TABLE tahun_anggaran ADD COLUMN IF NOT EXISTS rkt JSONB DEFAULT '{}'::jsonb;
 
+-- v5: skor rapor beberapa tahun untuk melihat tren; berlaku lintas tahun anggaran
+CREATE TABLE IF NOT EXISTS rapor_riwayat (
+  tahun INT PRIMARY KEY, -- tahun rapor
+  nama TEXT,
+  rows JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS schema_meta (id INT PRIMARY KEY DEFAULT 1, versi INT NOT NULL);
-INSERT INTO schema_meta (id, versi) VALUES (1, 4) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 4);
+INSERT INTO schema_meta (id, versi) VALUES (1, 5) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 5);

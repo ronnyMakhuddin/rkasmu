@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Plus, Wand2 } from "lucide-react";
 import { Form, Hapus, Isian, Rows, idBaru, useRows } from "./formulir";
 import { simpanRkjm } from "@/lib/rencana-actions";
-import { bagiRata, kondisi, programDariRapor, tahunRkjm, urutIndikator } from "@/lib/rencana";
+import { bagiRata, kondisi, programDariRapor, ringkasTren, tahunRkjm, urutIndikator } from "@/lib/rencana";
 
 const BARU = { kode: "", indikator: "", capaian: "", awal: "", akar: "", program: "", pj: "", target: ["", "", "", ""] };
 
@@ -22,7 +22,7 @@ function PilihPrioritas({ indikator, tahunRapor, rows, tambah }) {
           {daftar.map((r) => (
             <li key={kunci(r)}><label className="flex items-start gap-3 py-2 text-sm">
               <input type="checkbox" checked={pilih.includes(kunci(r))} onChange={(e) => setPilih((p) => (e.target.checked ? [...p, kunci(r)] : p.filter((x) => x !== kunci(r))))} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" />
-              <span><span className="text-slate-900">{r.kode} {r.indikator}</span><span className="block text-xs tabular-nums text-slate-600">{kondisi({ capaian: r.capaian, awal: r.skor })}{r.skor_lalu && `, tahun sebelumnya ${r.skor_lalu}`}</span></span>
+              <span><span className="text-slate-900">{r.kode} {r.indikator}</span><span className="block text-xs tabular-nums text-slate-600">{kondisi({ capaian: r.capaian, awal: r.skor })}</span>{r.tren?.length > 1 && <span className="block text-xs tabular-nums text-slate-600">{r.tren.map((x) => `${x.tahun}: ${x.skor}`).join(" · ")}{ringkasTren(r.kode, r.tren).catatan && `. ${ringkasTren(r.kode, r.tren).catatan}`}</span>}</span>
             </label></li>
           ))}
         </ul>
@@ -75,7 +75,7 @@ function Isi({ rkjm, rapor, awal }) {
       <Rows rows={rows} />
       <h3 className="text-sm font-bold text-slate-900">Program {tahun[0]}–{tahun[3]}</h3>
       {rapor?.rows?.length > 0 && <PilihPrioritas indikator={urutIndikator(rapor.rows)} tahunRapor={rapor.tahun_rapor} rows={rows} tambah={tambah} />}
-      {rows.length > 0 && <p className="text-sm text-slate-600">Target yang terisi hanya saran awal: separuh jarak ke 100 dalam empat tahun. Sesuaikan dengan kesepakatan sekolah dan komite.</p>}
+      {rows.length > 0 && <p className="text-sm text-slate-600">Target yang terisi hanya saran awal: kembali ke skor tertinggi yang pernah dicapai, atau menutup seperempat jarak ke 100, mana yang lebih tinggi. Sesuaikan dengan kesepakatan sekolah dan komite.</p>}
       <div className="space-y-3">{rows.map((r) => <Program key={r._k} r={r} ganti={ganti} hapus={hapus} tahun={tahun} />)}</div>
       <button type="button" onClick={() => tambah({ ...BARU, id: idBaru() })} className="btn-outline btn-sm"><Plus size={14} /> Tambah program di luar rapor</button>
     </>
