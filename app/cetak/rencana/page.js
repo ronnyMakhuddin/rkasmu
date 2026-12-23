@@ -1,5 +1,5 @@
 import { getSekolah, getTahunAktif } from "@/lib/tahun";
-import { getRencana } from "@/lib/rencana-data";
+import { denganTren, getRencana } from "@/lib/rencana-data";
 import { kondisi, tahunRkjm } from "@/lib/rencana";
 import { CAPAIAN } from "@/lib/tahapan";
 import { BULAN } from "@/lib/constants";
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }) {
   const ada = (x) => bagian === "semua" || bagian === x;
   const [s, t] = await Promise.all([getSekolah(), getTahunAktif()]);
   const { rkjm, rkt, kelompok } = await getRencana(t);
-  const rapor = t.penyusunan?.rapor_data || {};
+  const rapor = await denganTren(t.penyusunan?.rapor_data || {});
   const th = tahunRkjm(rkjm?.tahun_awal || t.tahun);
   const periode = `${th[0]}–${th[3]}`;
   const tahunRapor = rkjm?.tahun_rapor || rapor.tahun_rapor;
@@ -70,8 +70,8 @@ export default async function Page({ searchParams }) {
         <div className="sheet" style={{ fontSize: 12 }}>
           <Kop s={s} judul={`CAPAIAN RAPOR PENDIDIKAN TAHUN ${rapor.tahun_rapor || ""}`} sub="Dasar penyusunan RKJM dan RKT" />
           <table className="lap" style={{ marginTop: 8 }}>
-            <thead><tr><th style={{ width: 30 }}>No</th><th>Indikator</th><th style={{ width: 90 }}>Capaian</th><th style={{ width: 70 }}>Skor</th><th style={{ width: 90 }}>Skor Tahun Sebelumnya</th></tr></thead>
-            <tbody>{rapor.rows.map((r, i) => <tr key={i}><td className="c">{i + 1}</td><td>{r.kode} {r.indikator}</td><td className="c">{CAPAIAN[r.capaian]}</td><td className="c">{r.skor || "-"}</td><td className="c">{r.skor_lalu || "-"}</td></tr>)}</tbody>
+            <thead><tr><th style={{ width: 30 }}>No</th><th>Indikator</th><th style={{ width: 90 }}>Capaian</th>{rapor.tahun_tren.map((x) => <th key={x} style={{ width: 54 }}>Skor {x}</th>)}</tr></thead>
+            <tbody>{rapor.rows.map((r, i) => <tr key={i}><td className="c">{i + 1}</td><td>{r.kode} {r.indikator}</td><td className="c">{CAPAIAN[r.capaian]}</td>{rapor.tahun_tren.map((x) => <td key={x} className="c">{r.tren.find((v) => v.tahun === x)?.skor || "-"}</td>)}</tr>)}</tbody>
           </table>
         </div>
       )}

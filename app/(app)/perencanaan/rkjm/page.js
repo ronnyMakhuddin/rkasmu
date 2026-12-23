@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTahunAktif } from "@/lib/tahun";
-import { getRkjm } from "@/lib/rencana-data";
+import { denganTren, getRkjm } from "@/lib/rencana-data";
 import { tahunRkjm } from "@/lib/rencana";
 import { PageHeader, Card, Alert } from "@/components/ui";
 import RkjmForm from "@/components/RkjmForm";
@@ -18,7 +18,7 @@ export default async function Rkjm({ searchParams }) {
   const sp = await searchParams;
   const t = await getTahunAktif();
   const rkjm = await getRkjm(t.tahun);
-  const rapor = t.penyusunan?.rapor_data;
+  const rapor = t.penyusunan?.rapor_data && await denganTren(t.penyusunan.rapor_data);
   const kurang = [!rkjm?.visi && "visi", !rkjm?.misi && "misi", !rkjm?.tujuan && "tujuan sekolah", !rkjm?.program?.length && "program"].filter(Boolean);
   const th = rkjm && tahunRkjm(rkjm.tahun_awal);
   return (

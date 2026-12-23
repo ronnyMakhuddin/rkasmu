@@ -5,7 +5,7 @@ import { Upload } from "lucide-react";
 import { Alert, Card } from "./ui";
 import { periksaRapor, unggahRapor } from "@/lib/penyusunan-actions";
 
-export default function UnggahRapor({ tahunId, terisi }) {
+export default function UnggahRapor({ tahunId, terisi, dipakai }) {
   const input = useRef(null);
   const [pratinjau, setPratinjau] = useState(null); // { file, ...isi } menunggu disimpan
   const [pesan, setPesan] = useState(null);
@@ -47,6 +47,7 @@ export default function UnggahRapor({ tahunId, terisi }) {
         <Card title="Pratinjau, belum disimpan">
           <p className="break-words text-sm font-semibold text-slate-900">{pratinjau.judul || pratinjau.file.name}</p>
           <p className="mt-1 text-sm tabular-nums text-slate-600">Rapor {pratinjau.tahun_rapor} · {pratinjau.indikator} indikator · {pratinjau.sub} subindikator · {pratinjau.rekomendasi} rekomendasi · {pratinjau.prioritas.length} prioritas</p>
+          {Number(pratinjau.tahun_rapor) < dipakai && <div className="mt-3"><Alert tone="red" title={`Rapor ini lebih lama dari rapor ${dipakai} yang sedang dipakai`}>Bila hanya untuk membandingkan tren, batalkan lalu unggah di bagian Rapor tahun sebelumnya.</Alert></div>}
           {terisi && <div className="mt-3"><Alert tone="yellow">Menyimpan akan mengganti capaian, akar masalah, dan rencana benahi rapor yang sekarang. RKJM dan RKT yang sudah disusun tidak berubah.</Alert></div>}
           <div className="mt-3 max-h-96 overflow-auto">
             <table className="tbl">
