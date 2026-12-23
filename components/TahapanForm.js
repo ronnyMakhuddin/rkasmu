@@ -7,6 +7,7 @@ import { simpanTahap } from "@/lib/penyusunan-actions";
 import { BULAN, KOMPONEN } from "@/lib/constants";
 import { CAPAIAN, DASAR, PRIORITAS, UNSUR, INDIKATOR_AWAL, biaya, perluBenahi, totalBiaya } from "@/lib/tahapan";
 import { belumDirinci, bisaDirinci, rinci, rinciSemua } from "@/lib/saran-kebutuhan";
+import { barisRutin, isiRutin } from "@/lib/saran-rutin";
 
 /* ---------- 1. Rapor Pendidikan ---------- */
 function IsiRapor({ data }) {
@@ -86,7 +87,8 @@ function IsiEvaluasi({ data, tahunBerjalan, dariBku }) {
 const KEBUTUHAN_BARU = { rkt_id: "", kebutuhan: "", spesifikasi: "", alasan: "", dasar: "rutin", prioritas: "sedang", kegiatan_kode: "", rekening_kode: "", barang_id: "", volume: 1, satuan: "", harga: 0, sumber_dana_id: null, bulan: null, is_buku: false };
 
 function Kebutuhan({ r, ganti, hapus, onRinci, namaKegiatan, kegiatan, rekening, sumber, diRkas, rkt }) {
-  const set = (isi) => ganti(r._k, isi);
+  // Belanja rutin yang sudah disesuaikan sekolah tidak ditimpa saat dihitung ulang.
+  const set = (isi) => ganti(r._k, r.rutin ? { ...isi, diubah: true } : isi);
   const [buka, setBuka] = useState(!r.kebutuhan); // baris baru langsung terbuka dan tidak menutup saat namanya mulai diisi
   return (
     <details className="group rounded-lg border border-slate-200" open={buka} onToggle={(e) => setBuka(e.currentTarget.open)}>
@@ -169,7 +171,7 @@ function UsulanRapor({ rapor, rows, tambah }) {
   );
 }
 
-function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, ...ref }) {
+function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, rutin, ...ref }) {
   const { rows, ganti, tambah, atur, hapus } = useRows(data?.rows || []);
   const total = totalBiaya(rows);
   const ada = new Set(rows.map((r) => r.alasan));
@@ -197,6 +199,15 @@ function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, ...ref }
     atur(hasil);
     setPesan(`${h.dirinci} kegiatan dirinci menjadi belanja.${sisa ? ` ${sisa} kebutuhan masih perlu diisi sendiri atau dihapus bila sudah tercakup.` : ""} Periksa volume dan harganya, lalu klik Simpan.`);
   };
+  const [honor, setHonor] = useState(data?.honor ?? rutin?.maks ?? 0);
+  const [pesanRutin, setPesanRutin] = useState("");
+  const adaRutin = rows.some(barisRutin);
+  const belumTerisi = rows.filter((r) => !biaya(r)).length;
+  const hitungRutin = () => {
+    const h = isiRutin({ rows, ...rutin, persenHonor: honor, barang, sudahMasuk: (r) => masuk[r.id] !== undefined, idBaru });
+    atur(h.rows);
+    setPesanRutin(!h.baru ? "Tidak ada yang ditambahkan karena pagu sudah terpakai." : `${h.baru} belanja rutin diisi. ${h.sisa === 0 ? "Total BOSP Reguler sudah pas dengan pagu." : h.sisa > 0 ? `Masih ada sisa Rp ${fmt(h.sisa)}.` : `Melebihi pagu Rp ${fmt(-h.sisa)}.`} Periksa angkanya, lalu klik Simpan.`);
+  };
   const rinciSatu = (r) => atur(rows.flatMap((x) => (x._k === r._k ? rinci(x, opsi) : [x])));
   return (
     <>
@@ -214,6 +225,15 @@ function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, ...ref }
           {diambil.length + kosong.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={isiSemua}><Wand2 size={14} /> Isi otomatis {diambil.length + kosong.length} kegiatan</button>}
           {tercakup.length > 0 && <p className="text-xs text-slate-600">{tercakup.length} kegiatan RKT tidak dibuatkan belanja lagi karena kode ARKAS-nya sama dengan yang sudah dirinci: {tercakup.map((r) => rkt.find((k) => k.id === r.rkt_id)?.kegiatan).join("; ")}.</p>}
           <p role="status" className="text-sm font-medium text-emerald-800">{pesan}</p>
+        </div>
+      )}
+      {rutin && (
+        <div className="space-y-3 rounded-lg bg-slate-50 p-3">
+          <p className="text-sm text-slate-700">Belanja rutin otomatis memakai sisa pagu BOSP Reguler sampai habis: buku minimal 10%, honor sesuai porsi di bawah, lalu internet, listrik, ATK, asesmen, kebersihan, perawatan, dan UKS. Pembagiannya usulan, jadi cocokkan dengan tagihan dan kebutuhan sekolah. Belanja yang sudah Anda ubah tidak ditimpa.</p>
+          <Isian label={`Porsi honor (%), maksimal ${rutin.maks}`} className="sm:max-w-52"><input name="honor" type="number" min="0" max={rutin.maks} step="any" value={honor} onChange={(e) => setHonor(e.target.value)} className="input" /></Isian>
+          {belumTerisi > 0 && <p className="text-sm text-amber-800">{belumTerisi} kebutuhan belum punya harga. Isi dulu supaya dananya ikut diperhitungkan.</p>}
+          <button type="button" className="btn-outline btn-sm" onClick={hitungRutin}><Wand2 size={14} /> {adaRutin ? "Hitung ulang belanja rutin" : "Isi belanja rutin otomatis"}</button>
+          <p role="status" className="text-sm font-medium text-emerald-800">{pesanRutin}</p>
         </div>
       )}
       {usulan.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...usulan)}><Wand2 size={14} /> Ambil {usulan.length} rencana benahi dari Rapor Pendidikan</button>}
