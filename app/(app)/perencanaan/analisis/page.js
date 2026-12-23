@@ -38,12 +38,12 @@ export default async function Analisis({ searchParams }) {
           <Link href="/perencanaan/rkt" className="btn-outline">Buka RKT <ArrowRight size={16} /></Link>
         </>}
       </PageHeader>
-      {!rows.length ? <Card><Empty>Unggah dulu Excel rapor di <Link href="/perencanaan/tahapan?langkah=rapor" className="font-semibold text-brand-700 underline">Tinjauan Rapor Pendidikan</Link>.</Empty></Card> : (
+      {!rows.length ? <Card><Empty>Unggah dulu Excel rapor di <Link href="/perencanaan/rapor" className="font-semibold text-brand-700 underline">Unggah Rapor</Link>.</Empty></Card> : (
         <Card>
           <nav aria-label="Bagian analisis" className="-mt-2 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200">
             {Object.entries(TAB).map(([k, l]) => <Link key={k} href={`?tab=${k}`} aria-current={k === tab ? "page" : undefined} className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${k === tab ? "border-brand-700 text-brand-900" : "border-transparent text-slate-600 hover:text-slate-900"}`}>{l}</Link>)}
           </nav>
-          {!rapor.rekomendasi && <div className="mb-4"><Alert tone="yellow">Rekomendasi belum terbaca. Unggah ulang Excel rapor di <Link href="/perencanaan/tahapan?langkah=rapor" className="font-semibold underline">Tinjauan Rapor Pendidikan</Link>.</Alert></div>}
+          {!rapor.rekomendasi && <div className="mb-4"><Alert tone="yellow">Rekomendasi belum terbaca. Unggah ulang Excel rapor di <Link href="/perencanaan/rapor" className="font-semibold underline">Unggah Rapor</Link>.</Alert></div>}
           {tab === "prioritas" || tab === "rekomendasi" ? <AnalisisRapor key={tab} baris={baris} tahunId={t.id} /> : (
             <div className="overflow-x-auto">
               <table className="tbl">

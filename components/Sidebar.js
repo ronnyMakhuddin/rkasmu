@@ -4,13 +4,14 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   LayoutDashboard, Wallet, ClipboardList, CalendarRange, BookOpen, Receipt, Landmark, Banknote,
-  FileCheck2, Boxes, FileBarChart, FileText, Settings, LogOut, Menu, X, GraduationCap, Hammer, ListChecks, Flag, CalendarCheck, ChartColumn,
+  FileCheck2, Boxes, FileBarChart, FileText, Settings, LogOut, Menu, X, GraduationCap, Hammer, ListChecks, Flag, CalendarCheck, ChartColumn, Upload,
 } from "lucide-react";
 
 const NAV = [
   { group: null, items: [{ href: "/", label: "Dasbor", icon: LayoutDashboard }] },
   { group: "1. Perencanaan", items: [
     { href: "/perencanaan/sumber-dana", label: "Pagu & Sumber Dana", icon: Wallet },
+    { href: "/perencanaan/rapor", label: "Unggah Rapor", icon: Upload },
     { href: "/perencanaan/analisis", label: "Hasil Analisis Rapor", icon: ChartColumn },
     { href: "/perencanaan/rkjm", label: "RKJM (4 Tahun)", icon: Flag },
     { href: "/perencanaan/rkt", label: "RKT (Tahunan)", icon: CalendarCheck },
