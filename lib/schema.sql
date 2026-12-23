@@ -266,5 +266,8 @@ CREATE TABLE IF NOT EXISTS rapor_riwayat (
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- v6: nama guru untuk pilihan penanggung jawab, satu per baris
+ALTER TABLE sekolah ADD COLUMN IF NOT EXISTS daftar_guru TEXT;
+
 CREATE TABLE IF NOT EXISTS schema_meta (id INT PRIMARY KEY DEFAULT 1, versi INT NOT NULL);
-INSERT INTO schema_meta (id, versi) VALUES (1, 5) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 5);
+INSERT INTO schema_meta (id, versi) VALUES (1, 6) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 6);

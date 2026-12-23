@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Plus, Wand2 } from "lucide-react";
-import { Form, Hapus, Isian, Rows, idBaru, useRows } from "./formulir";
+import { Form, Hapus, Isian, PilihGuru, Rows, idBaru, useRows } from "./formulir";
 import { simpanRkjm } from "@/lib/rencana-actions";
 import { bagiRata, kondisi, programDariRapor, ringkasTren, tahunRkjm, urutIndikator } from "@/lib/rencana";
 
@@ -32,14 +32,14 @@ function PilihPrioritas({ indikator, tahunRapor, rows, tambah }) {
   );
 }
 
-function Program({ r, ganti, hapus, tahun }) {
+function Program({ r, ganti, hapus, tahun, guru }) {
   const set = (isi) => ganti(r._k, isi);
   const rata = bagiRata(r.awal, r.target[3]);
   return (
     <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-6">
       <Isian label="Indikator atau kebutuhan" className="sm:col-span-4"><input value={r.indikator} onChange={(e) => set({ indikator: e.target.value })} className="input font-medium" /></Isian>
       <div className="flex items-end gap-2 sm:col-span-2">
-        <Isian label="Penanggung jawab" className="flex-1"><input value={r.pj} onChange={(e) => set({ pj: e.target.value })} className="input" /></Isian>
+        <Isian label="Penanggung jawab" className="flex-1"><PilihGuru guru={guru} value={r.pj} onChange={(pj) => set({ pj })} /></Isian>
         <Hapus apa={`program ${r.indikator}`} onClick={() => hapus(r._k)} />
       </div>
       <Isian label="Program" className="sm:col-span-6"><textarea rows={2} value={r.program} onChange={(e) => set({ program: e.target.value })} className="input" /></Isian>
@@ -55,7 +55,7 @@ function Program({ r, ganti, hapus, tahun }) {
   );
 }
 
-function Isi({ rkjm, rapor, awal }) {
+function Isi({ rkjm, rapor, awal, guru }) {
   const { rows, ganti, tambah, hapus } = useRows(rkjm?.program || []);
   const [mulai, setMulai] = useState(rkjm?.tahun_awal || awal);
   const tahun = tahunRkjm(mulai);
@@ -76,7 +76,7 @@ function Isi({ rkjm, rapor, awal }) {
       <h3 className="text-sm font-bold text-slate-900">Program {tahun[0]}–{tahun[3]}</h3>
       {rapor?.rows?.length > 0 && <PilihPrioritas indikator={urutIndikator(rapor.rows)} tahunRapor={rapor.tahun_rapor} rows={rows} tambah={tambah} />}
       {rows.length > 0 && <p className="text-sm text-slate-600">Target yang terisi hanya saran awal: kembali ke skor tertinggi yang pernah dicapai, atau menutup seperempat jarak ke 100, mana yang lebih tinggi. Sesuaikan dengan kesepakatan sekolah dan komite.</p>}
-      <div className="space-y-3">{rows.map((r) => <Program key={r._k} r={r} ganti={ganti} hapus={hapus} tahun={tahun} />)}</div>
+      <div className="space-y-3">{rows.map((r) => <Program key={r._k} r={r} ganti={ganti} hapus={hapus} tahun={tahun} guru={guru} />)}</div>
       <button type="button" onClick={() => tambah({ ...BARU, id: idBaru() })} className="btn-outline btn-sm"><Plus size={14} /> Tambah program di luar rapor</button>
     </>
   );

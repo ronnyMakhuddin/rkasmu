@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTahunAktif } from "@/lib/tahun";
-import { denganTren, getRkjm } from "@/lib/rencana-data";
+import { denganTren, getGuru, getRkjm } from "@/lib/rencana-data";
 import { tahunRkjm } from "@/lib/rencana";
 import { PageHeader, Card, Alert } from "@/components/ui";
 import RkjmForm from "@/components/RkjmForm";
@@ -17,7 +17,7 @@ export default async function Rkjm({ searchParams }) {
   await requireUser();
   const sp = await searchParams;
   const t = await getTahunAktif();
-  const rkjm = await getRkjm(t.tahun);
+  const [rkjm, guru] = await Promise.all([getRkjm(t.tahun), getGuru()]);
   const rapor = t.penyusunan?.rapor_data && await denganTren(t.penyusunan.rapor_data);
   const kurang = [!rkjm?.visi && "visi", !rkjm?.misi && "misi", !rkjm?.tujuan && "tujuan sekolah", !rkjm?.program?.length && "program"].filter(Boolean);
   const th = rkjm && tahunRkjm(rkjm.tahun_awal);
@@ -34,7 +34,7 @@ export default async function Rkjm({ searchParams }) {
         {GAGAL[sp?.err] && <Alert tone="red" title="Belum disimpan">{GAGAL[sp.err]}</Alert>}
         {sp?.ok && <Alert tone={kurang.length ? "yellow" : "green"}>Tersimpan.{kurang.length > 0 && ` Masih perlu diisi: ${kurang.join(", ")}.`}</Alert>}
         {!rapor?.rows?.length && <Alert tone="blue" title="Rapor Pendidikan belum diunggah">Unggah dulu di <Link href="/perencanaan/rapor" className="font-semibold underline">Unggah Rapor</Link> supaya program bisa dibuat dari capaian sekolah.</Alert>}
-        <Card title="Isi RKJM"><RkjmForm key={`${t.id}-${rkjm?.updated_at?.valueOf?.() || 0}`} tahunId={t.id} rkjm={rkjm && { tahun_awal: rkjm.tahun_awal, visi: rkjm.visi, misi: rkjm.misi, tujuan: rkjm.tujuan, tanggal: rkjm.tanggal, tahun_rapor: rkjm.tahun_rapor, program: rkjm.program }} rapor={rapor && { rows: rapor.rows, tahun_rapor: rapor.tahun_rapor }} awal={t.tahun} /></Card>
+        <Card title="Isi RKJM"><RkjmForm key={`${t.id}-${rkjm?.updated_at?.valueOf?.() || 0}`} tahunId={t.id} rkjm={rkjm && { tahun_awal: rkjm.tahun_awal, visi: rkjm.visi, misi: rkjm.misi, tujuan: rkjm.tujuan, tanggal: rkjm.tanggal, tahun_rapor: rkjm.tahun_rapor, program: rkjm.program }} rapor={rapor && { rows: rapor.rows, tahun_rapor: rapor.tahun_rapor }} awal={t.tahun} guru={guru} /></Card>
         {rkjm?.program?.length > 0 && <Link href="/perencanaan/rkt" className="btn-outline">Lanjut: RKT {t.tahun} <ArrowRight size={16} /></Link>}
       </div>
     </>
