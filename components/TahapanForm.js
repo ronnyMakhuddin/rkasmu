@@ -6,6 +6,7 @@ import { fmt, idBaru, Ubah, useRows, Form, Rows, Isian, Rupiah, Pilihan, Hapus }
 import { simpanTahap } from "@/lib/penyusunan-actions";
 import { BULAN, KOMPONEN } from "@/lib/constants";
 import { CAPAIAN, DASAR, PRIORITAS, UNSUR, INDIKATOR_AWAL, biaya, perluBenahi, totalBiaya } from "@/lib/tahapan";
+import { belumDirinci, bisaDirinci, rinci, rinciSemua } from "@/lib/saran-kebutuhan";
 
 /* ---------- 1. Rapor Pendidikan ---------- */
 function IsiRapor({ data }) {
@@ -84,7 +85,7 @@ function IsiEvaluasi({ data, tahunBerjalan, dariBku }) {
 /* ---------- 3. Telaah kebutuhan ---------- */
 const KEBUTUHAN_BARU = { rkt_id: "", kebutuhan: "", spesifikasi: "", alasan: "", dasar: "rutin", prioritas: "sedang", kegiatan_kode: "", rekening_kode: "", barang_id: "", volume: 1, satuan: "", harga: 0, sumber_dana_id: null, bulan: null, is_buku: false };
 
-function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas, rkt }) {
+function Kebutuhan({ r, ganti, hapus, onRinci, namaKegiatan, kegiatan, rekening, sumber, diRkas, rkt }) {
   const set = (isi) => ganti(r._k, isi);
   const [buka, setBuka] = useState(!r.kebutuhan); // baris baru langsung terbuka dan tidak menutup saat namanya mulai diisi
   return (
@@ -93,12 +94,13 @@ function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas, rkt })
         <ChevronDown size={16} className="shrink-0 text-slate-500 transition group-open:rotate-180" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-slate-900">{r.kebutuhan || "Kebutuhan baru"}</span>
-          <span className="block text-xs text-slate-600">Prioritas {PRIORITAS[r.prioritas].toLowerCase()} · {DASAR[r.dasar]}{diRkas !== undefined && " · sudah di RKAS"}</span>
+          <span className="block text-xs text-slate-600">Prioritas {PRIORITAS[r.prioritas].toLowerCase()} · {DASAR[r.dasar]}{namaKegiatan && namaKegiatan !== r.kebutuhan && ` · ${namaKegiatan}`}{diRkas !== undefined && " · sudah di RKAS"}</span>
         </span>
         <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900">Rp {fmt(biaya(r))}</span>
       </summary>
       <div className="grid gap-3 border-t border-slate-100 p-3 sm:grid-cols-6">
         {diRkas !== undefined && <p className="text-xs text-slate-600 sm:col-span-6">Sudah ada di RKAS senilai Rp {fmt(diRkas)}. Perubahan di sini tidak mengubah RKAS; ubah rinciannya di menu Penyusunan RKAS.</p>}
+        {diRkas === undefined && bisaDirinci(r) && <div className="sm:col-span-6"><button type="button" onClick={onRinci} className="btn-outline btn-sm"><Wand2 size={14} /> Isi rincian belanja otomatis</button></div>}
         <div className="sm:col-span-6"><span className="label">Cari dari referensi barang/jasa ARKAS (mengisi nama, rekening, satuan, dan harga)</span>
           <CariBarang onPilih={(b) => set({ barang_id: b.id, kebutuhan: b.nama, satuan: b.satuan || "", rekening_kode: b.kode_rekening, harga: Number(b.harga_maks || 0) })} /></div>
         <Isian label="Kebutuhan" className="sm:col-span-4"><input value={r.kebutuhan} onChange={(e) => set({ kebutuhan: e.target.value })} className="input" /></Isian>
@@ -167,8 +169,8 @@ function UsulanRapor({ rapor, rows, tambah }) {
   );
 }
 
-function IsiTelaah({ data, rapor, masuk, pagu, rkt, ...ref }) {
-  const { rows, ganti, tambah, hapus } = useRows(data?.rows || []);
+function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, ...ref }) {
+  const { rows, ganti, tambah, atur, hapus } = useRows(data?.rows || []);
   const total = totalBiaya(rows);
   const ada = new Set(rows.map((r) => r.alasan));
   const usulan = (rapor?.usulan?.length ? [] : rapor?.rows || []).filter((r) => r.benahi && perluBenahi(r))
@@ -177,18 +179,48 @@ function IsiTelaah({ data, rapor, masuk, pagu, rkt, ...ref }) {
   const namaArkas = (kode) => ref.kegiatan.flatMap(([, ks]) => ks).find((k) => k.kode === kode)?.uraian;
   const dariRkt = rkt.filter((k) => k.biaya && !rows.some((r) => r.rkt_id === k.id))
     .map((k) => ({ ...KEBUTUHAN_BARU, id: idBaru(), rkt_id: k.id, kebutuhan: (namaArkas(k.kegiatan_kode) || k.kegiatan).slice(0, 500), kegiatan_kode: k.kegiatan_kode, dasar: "rkt", prioritas: k.capaian === "kurang" ? "tinggi" : "sedang", bulan: k.mulai, alasan: k.alasan.slice(0, 1000) }));
+  const [guru, setGuru] = useState(data?.guru || jumlahGuru || 10);
+  const [murid, setMurid] = useState(data?.murid || 30);
+  const [pesan, setPesan] = useState("");
+  const opsi = { barang, guru: Number(guru) || 0, murid: Number(murid) || 0, idBaru };
+  // Kegiatan RKT dengan kode ARKAS yang sudah dirinci tidak diambil lagi supaya belanjanya tidak dobel.
+  const adaRincian = new Set(rows.filter((r) => !belumDirinci(r)).map((r) => r.kegiatan_kode));
+  const tercakup = dariRkt.filter((r) => r.kegiatan_kode && adaRincian.has(r.kegiatan_kode));
+  const diambil = dariRkt.filter((r) => !tercakup.includes(r));
+  const kosong = rows.filter((r) => masuk[r.id] === undefined && bisaDirinci(r) && !adaRincian.has(r.kegiatan_kode));
+  const isiSemua = () => {
+    const h = rinciSemua([...rows, ...diambil], opsi);
+    const lama = new Set(rows.map((r) => r.id)), dilewati = new Set(diambil.map((r) => r.id));
+    const kode = new Set(h.rows.filter((r) => !belumDirinci(r)).map((r) => r.kegiatan_kode));
+    const hasil = h.rows.filter((r) => lama.has(r.id) || !dilewati.has(r.id) || !belumDirinci(r) || !kode.has(r.kegiatan_kode));
+    const sisa = hasil.filter(belumDirinci).length;
+    atur(hasil);
+    setPesan(`${h.dirinci} kegiatan dirinci menjadi belanja.${sisa ? ` ${sisa} kebutuhan masih perlu diisi sendiri atau dihapus bila sudah tercakup.` : ""} Periksa volume dan harganya, lalu klik Simpan.`);
+  };
+  const rinciSatu = (r) => atur(rows.flatMap((x) => (x._k === r._k ? rinci(x, opsi) : [x])));
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
         <Isian label="Tanggal telaah"><input type="date" name="tanggal" defaultValue={data?.tanggal || ""} className="input" /></Isian>
       </div>
       <Rows rows={rows} />
-      {dariRkt.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...dariRkt)}><Wand2 size={14} /> Ambil {dariRkt.length} kegiatan berbiaya dari RKT</button>}
+      {(dariRkt.length > 0 || rows.length > 0) && (
+        <div className="space-y-3 rounded-lg bg-slate-50 p-3">
+          <p className="text-sm text-slate-700">Isi otomatis mengambil kegiatan berbiaya dari RKT, lalu merincinya menjadi belanja lengkap dengan rekening, satuan, dan harga. Harganya batas maksimal di referensi ARKAS, jadi turunkan sesuai harga di lapangan. Volumenya perkiraan dari dua angka ini.</p>
+          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+            <Isian label="Jumlah guru dan tendik"><input name="guru" type="number" min="1" value={guru} onChange={(e) => setGuru(e.target.value)} className="input" /></Isian>
+            <Isian label="Murid per kegiatan"><input name="murid" type="number" min="1" value={murid} onChange={(e) => setMurid(e.target.value)} className="input" /></Isian>
+          </div>
+          {diambil.length + kosong.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={isiSemua}><Wand2 size={14} /> Isi otomatis {diambil.length + kosong.length} kegiatan</button>}
+          {tercakup.length > 0 && <p className="text-xs text-slate-600">{tercakup.length} kegiatan RKT tidak dibuatkan belanja lagi karena kode ARKAS-nya sama dengan yang sudah dirinci: {tercakup.map((r) => rkt.find((k) => k.id === r.rkt_id)?.kegiatan).join("; ")}.</p>}
+          <p role="status" className="text-sm font-medium text-emerald-800">{pesan}</p>
+        </div>
+      )}
       {usulan.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...usulan)}><Wand2 size={14} /> Ambil {usulan.length} rencana benahi dari Rapor Pendidikan</button>}
       {rapor?.usulan?.length > 0 && <UsulanRapor rapor={rapor} rows={rows} tambah={tambah} />}
       {rows.length === 0 && <p className="text-sm text-slate-600">Catat apa yang benar-benar dibutuhkan sekolah tahun ini. Kebutuhan ini nanti bisa langsung dimasukkan ke rincian RKAS.</p>}
       <div className="space-y-2">
-        {rows.map((r) => <Kebutuhan key={r._k} r={r} ganti={ganti} hapus={hapus} diRkas={masuk[r.id]} rkt={rkt} {...ref} />)}
+        {rows.map((r) => <Kebutuhan key={r._k} r={r} ganti={ganti} hapus={hapus} onRinci={() => rinciSatu(r)} namaKegiatan={namaArkas(r.kegiatan_kode)} diRkas={masuk[r.id]} rkt={rkt} {...ref} />)}
       </div>
       <button type="button" onClick={() => tambah({ ...KEBUTUHAN_BARU, id: idBaru() })} className="btn-outline btn-sm"><Plus size={14} /> Tambah kebutuhan</button>
       <p className="text-sm font-semibold tabular-nums text-slate-900">Total kebutuhan Rp {fmt(total)} dari pagu Rp {fmt(pagu)}
