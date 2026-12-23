@@ -10,6 +10,7 @@ Stack: Next.js 16 (App Router, server actions) · Tailwind CSS 4 · Neon Postgre
 |---|---|---|
 | 1. Perencanaan | Pagu & Sumber Dana | BOSP Reguler/Kinerja/Afirmasi, BPOPP, BOSDA, SiLPA; pagu tahap I & II |
 | | Penyusunan RKAS | Pilih kode kegiatan ARKAS, cari barang dari referensi HPS (harga maksimal), rekening otomatis; validasi Pasal 42 (buku ≥10%, pemeliharaan ≤20%, honor ≤40% swasta/20% negeri), RKAS seimbang; alur Draf → Diajukan → Disahkan → Revisi |
+| | Tahapan Penyusunan | Enam tahap sebelum RKAS disusun: tinjauan Rapor Pendidikan, evaluasi BOSP tahun berjalan, telaah kebutuhan, rapat, foto, notulen & daftar hadir. Tercentang otomatis bila data dan bukti lengkap; kebutuhan hasil telaah dimasukkan ke RKAS menurut prioritas dan sisa pagu |
 | | Import RKAS | Unduh template Excel (dropdown kegiatan, rekening, sumber dana), unggah, periksa per baris, lalu simpan sekaligus |
 | | Anggaran Kas | Matriks komponen × bulan, tahap I/II |
 | 2. Penatausahaan | Buku Kas Umum | Penerimaan, belanja, tarik/setor tunai, bunga/biaya bank; nomor BKU berurutan otomatis; tolak penarikan bila kas tunai > Rp5 juta; belanja tak boleh melebihi sisa anggaran |
