@@ -4,7 +4,8 @@ import { requireUser, canEdit } from "@/lib/auth";
 import { getTahunAktif, getSekolah, getSumberDana } from "@/lib/tahun";
 import { getTahapan, realisasiBosp, periksaKebutuhan } from "@/lib/penyusunan";
 import { CAPAIAN, PRIORITAS, tanggalJanggal, urutPrioritas, biaya } from "@/lib/tahapan";
-import { getRencana } from "@/lib/rencana-data";
+import { getGuru, getRencana } from "@/lib/rencana-data";
+import { ID_BARANG_SARAN } from "@/lib/saran-kebutuhan";
 import { rp } from "@/lib/format";
 import { PageHeader, Card, Alert, Empty } from "@/components/ui";
 import TahapanForm from "@/components/TahapanForm";
@@ -50,10 +51,12 @@ export default async function Tahapan({ searchParams }) {
   } else if (langkah === "evaluasi") {
     isi = { data: py.evaluasi_data, tahunBerjalan: t.tahun - 1, dariBku: await realisasiBosp(t.tahun - 1) };
   } else if (langkah === "telaah") {
-    const [kegiatan, rekening, sumber, { kelompok: program }] = await Promise.all([
-      q("SELECT kode, sub_program, uraian FROM ref_kegiatan ORDER BY sub_program, kode"), q("SELECT kode, nama, blok FROM ref_rekening ORDER BY blok, kode"), getSumberDana(t.id), getRencana(t)]);
+    const [kegiatan, rekening, sumber, { kelompok: program }, barang, guru] = await Promise.all([
+      q("SELECT kode, sub_program, uraian FROM ref_kegiatan ORDER BY sub_program, kode"), q("SELECT kode, nama, blok FROM ref_rekening ORDER BY blok, kode"), getSumberDana(t.id), getRencana(t),
+      q("SELECT id, nama, satuan, kode_rekening, harga_maks::float8 AS harga_maks FROM ref_barang WHERE id = ANY($1::text[])", [ID_BARANG_SARAN]), getGuru()]);
     isi = {
       rkt: program.flatMap((p) => p.kegiatan.map((k) => ({ id: k.id, kegiatan: k.kegiatan, kegiatan_kode: k.kegiatan_kode, biaya: k.biaya, mulai: k.mulai, capaian: p.capaian, alasan: `${p.kode} ${p.indikator}${p.capaian ? `: ${CAPAIAN[p.capaian]}` : ""}${k.akar ? `. Akar masalah: ${k.akar}` : ""}`.trim() }))),
+      barang: Object.fromEntries(barang.map((b) => [b.id, b])), jumlahGuru: guru.length,
       data: py.telaah_data, rapor: py.rapor_data, masuk, pagu: sumber.reduce((a, s) => a + Number(s.pagu), 0), sumber: sumber.map((s) => ({ id: s.id, nama: s.nama })),
       kegiatan: kelompok(kegiatan, "sub_program"), rekening: kelompok(rekening, "blok"),
     };
