@@ -200,11 +200,12 @@ function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, rutin, .
     setPesan(`${h.dirinci} kegiatan dirinci menjadi belanja.${sisa ? ` ${sisa} kebutuhan masih perlu diisi sendiri atau dihapus bila sudah tercakup.` : ""} Periksa volume dan harganya, lalu klik Simpan.`);
   };
   const [honor, setHonor] = useState(data?.honor ?? rutin?.maks ?? 0);
+  const [penerima, setPenerima] = useState(data?.penerima ?? jumlahGuru ?? 0);
   const [pesanRutin, setPesanRutin] = useState("");
   const adaRutin = rows.some(barisRutin);
   const belumTerisi = rows.filter((r) => !biaya(r)).length;
   const hitungRutin = () => {
-    const h = isiRutin({ rows, ...rutin, persenHonor: honor, barang, sudahMasuk: (r) => masuk[r.id] !== undefined, idBaru });
+    const h = isiRutin({ rows, ...rutin, persenHonor: honor, penerima, barang, sudahMasuk: (r) => masuk[r.id] !== undefined, idBaru });
     atur(h.rows);
     setPesanRutin(!h.baru ? "Tidak ada yang ditambahkan karena pagu sudah terpakai." : `${h.baru} belanja rutin diisi. ${h.sisa === 0 ? "Total BOSP Reguler sudah pas dengan pagu." : h.sisa > 0 ? `Masih ada sisa Rp ${fmt(h.sisa)}.` : `Melebihi pagu Rp ${fmt(-h.sisa)}.`} Periksa angkanya, lalu klik Simpan.`);
   };
@@ -230,7 +231,11 @@ function IsiTelaah({ data, rapor, masuk, pagu, rkt, barang, jumlahGuru, rutin, .
       {rutin && (
         <div className="space-y-3 rounded-lg bg-slate-50 p-3">
           <p className="text-sm text-slate-700">Belanja rutin otomatis memakai sisa pagu BOSP Reguler sampai habis: buku minimal 10%, honor sesuai porsi di bawah, lalu internet, listrik, ATK, asesmen, kebersihan, perawatan, dan UKS. Pembagiannya usulan, jadi cocokkan dengan tagihan dan kebutuhan sekolah. Belanja yang sudah Anda ubah tidak ditimpa.</p>
-          <Isian label={`Porsi honor (%), maksimal ${rutin.maks}`} className="sm:max-w-52"><input name="honor" type="number" min="0" max={rutin.maks} step="any" value={honor} onChange={(e) => setHonor(e.target.value)} className="input" /></Isian>
+          <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
+            <Isian label={`Porsi honor (%), maksimal ${rutin.maks}`}><input name="honor" type="number" min="0" max={rutin.maks} step="any" value={honor} onChange={(e) => setHonor(e.target.value)} className="input" /></Isian>
+            <Isian label="Guru penerima honor (orang)"><input name="penerima" type="number" min="0" value={penerima} onChange={(e) => setPenerima(e.target.value)} className="input" /></Isian>
+          </div>
+          <p className="text-xs text-slate-600">Jangan hitung guru ASN, yang belum punya NUPTK atau belum tercatat di Dapodik, dan yang sudah menerima tunjangan profesi.</p>
           {belumTerisi > 0 && <p className="text-sm text-amber-800">{belumTerisi} kebutuhan belum punya harga. Isi dulu supaya dananya ikut diperhitungkan.</p>}
           <button type="button" className="btn-outline btn-sm" onClick={hitungRutin}><Wand2 size={14} /> {adaRutin ? "Hitung ulang belanja rutin" : "Isi belanja rutin otomatis"}</button>
           <p role="status" className="text-sm font-medium text-emerald-800">{pesanRutin}</p>
