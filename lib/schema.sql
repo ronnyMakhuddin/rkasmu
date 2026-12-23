@@ -228,5 +228,23 @@ CREATE TABLE IF NOT EXISTS kak_perbaikan (
 
 ALTER TABLE rkas_item ADD COLUMN IF NOT EXISTS kak_id INT REFERENCES kak_perbaikan(id) ON DELETE SET NULL;
 
+-- v3: bukti tahapan penyusunan (foto rapat, notulen, daftar hadir) & rincian RKAS dari telaah kebutuhan
+CREATE TABLE IF NOT EXISTS penyusunan_berkas (
+  id SERIAL PRIMARY KEY,
+  tahun_id INT REFERENCES tahun_anggaran(id) ON DELETE CASCADE,
+  jenis TEXT NOT NULL, -- foto | notulen | daftar_hadir | gabungan | rapor
+  nama TEXT,
+  keterangan TEXT,
+  mime TEXT NOT NULL,
+  ukuran INT DEFAULT 0,
+  data TEXT NOT NULL, -- base64
+  created_by INT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS penyusunan_berkas_tahun_idx ON penyusunan_berkas(tahun_id, jenis);
+
+ALTER TABLE rkas_item ADD COLUMN IF NOT EXISTS kebutuhan_id TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS rkas_item_kebutuhan_idx ON rkas_item(tahun_id, kebutuhan_id) WHERE kebutuhan_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS schema_meta (id INT PRIMARY KEY DEFAULT 1, versi INT NOT NULL);
-INSERT INTO schema_meta (id, versi) VALUES (1, 2) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 2);
+INSERT INTO schema_meta (id, versi) VALUES (1, 3) ON CONFLICT (id) DO UPDATE SET versi = GREATEST(schema_meta.versi, 3);
