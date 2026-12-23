@@ -1,79 +1,11 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useContext, useState } from "react";
 import { ChevronDown, Plus, Trash2, Wand2 } from "lucide-react";
 import CariBarang from "./CariBarang";
+import { fmt, idBaru, Ubah, useRows, Form, Rows, Isian, Rupiah, Pilihan, Hapus } from "./formulir";
 import { simpanTahap } from "@/lib/penyusunan-actions";
 import { BULAN, KOMPONEN } from "@/lib/constants";
 import { CAPAIAN, DASAR, PRIORITAS, UNSUR, INDIKATOR_AWAL, biaya, perluBenahi, totalBiaya } from "@/lib/tahapan";
-
-const fmt = (n) => Math.round(Number(n || 0)).toLocaleString("id-ID");
-const idBaru = () => Math.random().toString(36).slice(2, 12).padEnd(8, "0");
-const Ubah = createContext(() => {});
-
-/** Daftar baris yang bisa ditambah, diubah, dan dihapus. Setiap perubahan menandai formulir belum disimpan. */
-function useRows(awal) {
-  const tandai = useContext(Ubah);
-  const [rows, set] = useState(() => awal.map((r) => ({ ...r, _k: idBaru() })));
-  const setRows = (f) => { tandai(true); set(f); };
-  return {
-    rows,
-    ganti: (k, isi) => setRows((x) => x.map((r) => (r._k === k ? { ...r, ...isi } : r))),
-    tambah: (...baru) => setRows((x) => [...x, ...baru.map((r) => ({ ...r, _k: idBaru() }))]),
-    hapus: (k) => setRows((x) => x.filter((r) => r._k !== k)),
-  };
-}
-
-function Tombol({ berubah }) {
-  const { pending } = useFormStatus();
-  return (
-    <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center gap-3 rounded-b-xl border-t border-slate-200 bg-white px-5 py-3">
-      <button className="btn-primary" disabled={pending}>{pending ? "Menyimpan…" : "Simpan"}</button>
-      {berubah && !pending && <span className="text-xs font-medium text-amber-800">Ada perubahan yang belum disimpan</span>}
-    </div>
-  );
-}
-
-function Form({ langkah, tahunId, children }) {
-  const [berubah, setBerubah] = useState(false);
-  useEffect(() => {
-    if (!berubah) return;
-    const cegah = (e) => e.preventDefault();
-    window.addEventListener("beforeunload", cegah);
-    return () => window.removeEventListener("beforeunload", cegah);
-  }, [berubah]);
-  return (
-    <Ubah.Provider value={setBerubah}>
-      <form action={simpanTahap} onChange={() => setBerubah(true)} onSubmit={() => setBerubah(false)} className="space-y-5">
-        <input type="hidden" name="langkah" value={langkah} />
-        <input type="hidden" name="tahun_id" value={tahunId} />
-        {children}
-        <Tombol berubah={berubah} />
-      </form>
-    </Ubah.Provider>
-  );
-}
-
-const Rows = ({ rows }) => <input type="hidden" name="rows" value={JSON.stringify(rows.map(({ _k, ...r }) => r))} />;
-
-function Isian({ label, className = "", children }) {
-  return <label className={`block ${className}`}><span className="label">{label}</span>{children}</label>;
-}
-
-function Rupiah({ value, onChange, ...p }) {
-  return <input {...p} inputMode="numeric" value={Number(value) ? fmt(value) : ""} placeholder="0" onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "")))} className="input text-right tabular-nums" />;
-}
-
-function Pilihan({ opsi, value, kosong, onChange, ...p }) {
-  return (
-    <select {...p} value={value || ""} onChange={(e) => onChange(e.target.value)} className="input">
-      {kosong && <option value="">{kosong}</option>}
-      {Object.entries(opsi).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-    </select>
-  );
-}
-
-const Hapus = ({ onClick, apa }) => <button type="button" onClick={onClick} aria-label={`Hapus ${apa}`} className="btn-ghost btn-sm text-red-600"><Trash2 size={15} /></button>;
 
 /* ---------- 1. Rapor Pendidikan ---------- */
 function IsiRapor({ data }) {
@@ -150,9 +82,9 @@ function IsiEvaluasi({ data, tahunBerjalan, dariBku }) {
 }
 
 /* ---------- 3. Telaah kebutuhan ---------- */
-const KEBUTUHAN_BARU = { kebutuhan: "", spesifikasi: "", alasan: "", dasar: "rutin", prioritas: "sedang", kegiatan_kode: "", rekening_kode: "", barang_id: "", volume: 1, satuan: "", harga: 0, sumber_dana_id: null, bulan: null, is_buku: false };
+const KEBUTUHAN_BARU = { rkt_id: "", kebutuhan: "", spesifikasi: "", alasan: "", dasar: "rutin", prioritas: "sedang", kegiatan_kode: "", rekening_kode: "", barang_id: "", volume: 1, satuan: "", harga: 0, sumber_dana_id: null, bulan: null, is_buku: false };
 
-function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas }) {
+function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas, rkt }) {
   const set = (isi) => ganti(r._k, isi);
   const [buka, setBuka] = useState(!r.kebutuhan); // baris baru langsung terbuka dan tidak menutup saat namanya mulai diisi
   return (
@@ -190,6 +122,7 @@ function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas }) {
             {rekening.map(([g, rs]) => <optgroup key={g} label={g}>{rs.map((x) => <option key={x.kode} value={x.kode}>{x.kode} {x.nama}</option>)}</optgroup>)}
           </select></Isian>
         {sumber.length > 1 && <Isian label="Sumber dana" className="sm:col-span-3"><Pilihan opsi={Object.fromEntries(sumber.map((s) => [s.id, s.nama]))} kosong="Pilih sumber dana" value={r.sumber_dana_id} onChange={(v) => set({ sumber_dana_id: Number(v) || null })} /></Isian>}
+        {rkt.length > 0 && <Isian label="Untuk kegiatan RKT" className="sm:col-span-3"><Pilihan opsi={Object.fromEntries(rkt.map((k) => [k.id, k.kegiatan.length > 110 ? `${k.kegiatan.slice(0, 110)}…` : k.kegiatan]))} kosong="Tidak terkait RKT" value={r.rkt_id} onChange={(rkt_id) => set({ rkt_id })} /></Isian>}
         <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" checked={!!r.is_buku} onChange={(e) => set({ is_buku: e.target.checked })} className="h-4 w-4 accent-emerald-700" /> Pengadaan buku (hitungan minimal 10%)</label>
         <div className="sm:col-span-6"><button type="button" onClick={() => hapus(r._k)} className="btn-ghost btn-sm text-red-600"><Trash2 size={14} /> Hapus kebutuhan</button></div>
       </div>
@@ -205,7 +138,7 @@ function UsulanRapor({ rapor, rows, tambah }) {
   const daftar = rapor.usulan.map((u) => {
     const ind = u.indikator.map((k) => peta[k]).filter(Boolean).sort((a, b) => TINGKAT.indexOf(a.capaian) - TINGKAT.indexOf(b.capaian));
     return { ...u, ind, t: TINGKAT.indexOf(ind[0]?.capaian ?? "baik") };
-  }).filter((u) => !rows.some((r) => r.dasar === "rapor" && (r.usulan === u.nama || r.kebutuhan === u.nama))).sort((a, b) => a.t - b.t);
+  }).filter((u) => !rows.some((r) => r.usulan === u.nama || (r.dasar === "rapor" && r.kebutuhan === u.nama))).sort((a, b) => a.t - b.t);
   if (!daftar.length) return null;
   const terpilih = daftar.filter((u) => pilih.includes(u.nama));
   const kirim = () => {
@@ -234,24 +167,28 @@ function UsulanRapor({ rapor, rows, tambah }) {
   );
 }
 
-function IsiTelaah({ data, rapor, masuk, pagu, ...ref }) {
+function IsiTelaah({ data, rapor, masuk, pagu, rkt, ...ref }) {
   const { rows, ganti, tambah, hapus } = useRows(data?.rows || []);
   const total = totalBiaya(rows);
   const ada = new Set(rows.map((r) => r.alasan));
   const usulan = (rapor?.usulan?.length ? [] : rapor?.rows || []).filter((r) => r.benahi && perluBenahi(r))
     .map((r) => ({ ...KEBUTUHAN_BARU, id: idBaru(), kebutuhan: r.benahi.slice(0, 500), alasan: `${r.indikator}: ${CAPAIAN[r.capaian]}${r.akar ? `. ${r.akar}` : ""}`.slice(0, 1000), dasar: "rapor", prioritas: r.capaian === "kurang" ? "tinggi" : "sedang" }))
     .filter((r) => !ada.has(r.alasan));
+  const namaArkas = (kode) => ref.kegiatan.flatMap(([, ks]) => ks).find((k) => k.kode === kode)?.uraian;
+  const dariRkt = rkt.filter((k) => k.biaya && !rows.some((r) => r.rkt_id === k.id))
+    .map((k) => ({ ...KEBUTUHAN_BARU, id: idBaru(), rkt_id: k.id, kebutuhan: (namaArkas(k.kegiatan_kode) || k.kegiatan).slice(0, 500), kegiatan_kode: k.kegiatan_kode, dasar: "rkt", prioritas: k.capaian === "kurang" ? "tinggi" : "sedang", bulan: k.mulai, alasan: k.alasan.slice(0, 1000) }));
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
         <Isian label="Tanggal telaah"><input type="date" name="tanggal" defaultValue={data?.tanggal || ""} className="input" /></Isian>
       </div>
       <Rows rows={rows} />
+      {dariRkt.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...dariRkt)}><Wand2 size={14} /> Ambil {dariRkt.length} kegiatan berbiaya dari RKT</button>}
       {usulan.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...usulan)}><Wand2 size={14} /> Ambil {usulan.length} rencana benahi dari Rapor Pendidikan</button>}
       {rapor?.usulan?.length > 0 && <UsulanRapor rapor={rapor} rows={rows} tambah={tambah} />}
       {rows.length === 0 && <p className="text-sm text-slate-600">Catat apa yang benar-benar dibutuhkan sekolah tahun ini. Kebutuhan ini nanti bisa langsung dimasukkan ke rincian RKAS.</p>}
       <div className="space-y-2">
-        {rows.map((r) => <Kebutuhan key={r._k} r={r} ganti={ganti} hapus={hapus} diRkas={masuk[r.id]} {...ref} />)}
+        {rows.map((r) => <Kebutuhan key={r._k} r={r} ganti={ganti} hapus={hapus} diRkas={masuk[r.id]} rkt={rkt} {...ref} />)}
       </div>
       <button type="button" onClick={() => tambah({ ...KEBUTUHAN_BARU, id: idBaru() })} className="btn-outline btn-sm"><Plus size={14} /> Tambah kebutuhan</button>
       <p className="text-sm font-semibold tabular-nums text-slate-900">Total kebutuhan Rp {fmt(total)} dari pagu Rp {fmt(pagu)}
@@ -322,5 +259,5 @@ const ISI = { rapor: IsiRapor, evaluasi: IsiEvaluasi, telaah: IsiTelaah, rapat: 
 
 export default function TahapanForm({ langkah, tahunId, ...data }) {
   const Isi = ISI[langkah];
-  return <Form langkah={langkah} tahunId={tahunId}><Isi {...data} /></Form>;
+  return <Form action={simpanTahap} tahunId={tahunId}><input type="hidden" name="langkah" value={langkah} /><Isi {...data} /></Form>;
 }

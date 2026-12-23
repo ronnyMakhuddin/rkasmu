@@ -32,6 +32,9 @@ export default async function Pelaporan() {
 
       <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-500">Perencanaan</h2>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <L href="/cetak/rencana" icon={FileBarChart} title="Dokumen Perencanaan Lengkap" desc="Cover, lembar pengesahan, Rapor Pendidikan, RKJM, RKT, dan RKAS" />
+        <L href="/cetak/rencana?bagian=rkjm" icon={ClipboardList} title="RKJM" desc="Visi, misi, tujuan, dan target program 4 tahun" />
+        <L href="/cetak/rencana?bagian=rkt" icon={ClipboardList} title="RKT" desc="Masalah, akar masalah, kegiatan benahi, dan anggarannya" />
         <L href="/cetak/rkas" icon={ClipboardList} title="Dokumen RKAS" desc="Penerimaan & rincian belanja per komponen, lembar pengesahan" />
         <L href="/cetak/anggaran-kas" icon={CalendarRange} title="Anggaran Kas" desc="Rencana per bulan dan per tahap" />
         <L href="/cetak/penyusunan" icon={ClipboardList} title="Rapat Penyusunan RKAS" desc="Undangan, daftar hadir, notulen & lembar foto" />

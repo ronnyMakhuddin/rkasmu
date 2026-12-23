@@ -4,11 +4,11 @@ import { requireUser, canEdit } from "@/lib/auth";
 import { getTahunAktif, getSekolah, getSumberDana } from "@/lib/tahun";
 import { getTahapan, realisasiBosp, periksaKebutuhan } from "@/lib/penyusunan";
 import { CAPAIAN, PRIORITAS, tanggalJanggal, urutPrioritas, biaya } from "@/lib/tahapan";
+import { getRencana } from "@/lib/rencana-data";
 import { rp } from "@/lib/format";
 import { PageHeader, Card, Alert, Empty } from "@/components/ui";
 import TahapanForm from "@/components/TahapanForm";
 import BerkasTahapan from "@/components/BerkasTahapan";
-import UnggahRapor from "@/components/UnggahRapor";
 import KebutuhanKeRkas from "@/components/KebutuhanKeRkas";
 import { CheckCircle2, Circle, Printer, ArrowRight, ClipboardList } from "lucide-react";
 
@@ -50,9 +50,10 @@ export default async function Tahapan({ searchParams }) {
   } else if (langkah === "evaluasi") {
     isi = { data: py.evaluasi_data, tahunBerjalan: t.tahun - 1, dariBku: await realisasiBosp(t.tahun - 1) };
   } else if (langkah === "telaah") {
-    const [kegiatan, rekening, sumber] = await Promise.all([
-      q("SELECT kode, sub_program, uraian FROM ref_kegiatan ORDER BY sub_program, kode"), q("SELECT kode, nama, blok FROM ref_rekening ORDER BY blok, kode"), getSumberDana(t.id)]);
+    const [kegiatan, rekening, sumber, { kelompok: program }] = await Promise.all([
+      q("SELECT kode, sub_program, uraian FROM ref_kegiatan ORDER BY sub_program, kode"), q("SELECT kode, nama, blok FROM ref_rekening ORDER BY blok, kode"), getSumberDana(t.id), getRencana(t)]);
     isi = {
+      rkt: program.flatMap((p) => p.kegiatan.map((k) => ({ id: k.id, kegiatan: k.kegiatan, kegiatan_kode: k.kegiatan_kode, biaya: k.biaya, mulai: k.mulai, capaian: p.capaian, alasan: `${p.kode} ${p.indikator}${p.capaian ? `: ${CAPAIAN[p.capaian]}` : ""}${k.akar ? `. Akar masalah: ${k.akar}` : ""}`.trim() }))),
       data: py.telaah_data, rapor: py.rapor_data, masuk, pagu: sumber.reduce((a, s) => a + Number(s.pagu), 0), sumber: sumber.map((s) => ({ id: s.id, nama: s.nama })),
       kegiatan: kelompok(kegiatan, "sub_program"), rekening: kelompok(rekening, "blok"),
     };
@@ -108,7 +109,7 @@ export default async function Tahapan({ searchParams }) {
             <Alert tone="yellow" title="Periksa urutan tanggal">{janggal.join(", ")} tercatat setelah tanggal rapat, padahal hasilnya menjadi bahan rapat.</Alert>
           )}
 
-          {langkah === "rapor" && <UnggahRapor tahunId={t.id} terisi={!!py.rapor_data?.rows?.length} />}
+          {langkah === "rapor" && <Alert tone="blue">{py.rapor_data?.rows?.length ? "Isi di bawah berasal dari rapor yang diunggah. Untuk menggantinya, buka" : "Supaya terisi otomatis, unggah Excel rapor di"} <Link href="/perencanaan/rapor" className="font-semibold underline">Unggah Rapor</Link>.</Alert>}
           <Card title={JUDUL[langkah]} action={cetak.length > 0 && (
             <span className="flex shrink-0 flex-wrap justify-end gap-2 pl-3">{cetak.map(([b, l]) => <Link key={b} href={`/cetak/penyusunan?bagian=${b}`} target="_blank" className="btn-outline btn-sm"><Printer size={14} /> {l}</Link>)}</span>
           )}>
