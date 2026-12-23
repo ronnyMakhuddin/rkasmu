@@ -10,7 +10,7 @@ export async function GET(_req, { params }) {
   return new Response(Buffer.from(b.data, "base64"), {
     headers: {
       "content-type": b.mime, "x-content-type-options": "nosniff", "cache-control": "private, max-age=3600",
-      "content-disposition": `inline; filename*=UTF-8''${encodeURIComponent(b.nama || `berkas-${id}`).replace(/['()*]/g, "")}`,
+      "content-disposition": `${/^image\/|pdf$/.test(b.mime) ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(b.nama || `berkas-${id}`).replace(/['()*]/g, "")}`,
     },
   });
 }

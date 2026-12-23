@@ -45,8 +45,8 @@ export default async function Page({ searchParams }) {
           <Kop s={s} judul="HASIL TINJAUAN RAPOR PENDIDIKAN" sub={`Dasar penyusunan RKAS BOSP Tahun ${t.tahun}`} />
           <p>Tanggal tinjauan: {rapor.tanggal ? tgl(rapor.tanggal) : "...................."}<br />Rapor Pendidikan tahun: {rapor.tahun_rapor || "............"}</p>
           <table className="lap" style={{ marginTop: 8 }}>
-            <thead><tr><th style={{ width: 30 }}>No</th><th>Indikator</th><th style={{ width: 70 }}>Capaian</th><th>Akar Masalah</th><th>Rencana Benahi</th></tr></thead>
-            <tbody>{rapor.rows?.length ? rapor.rows.map((r, i) => <tr key={i}><td className="c">{i + 1}</td><td>{r.indikator}</td><td className="c">{CAPAIAN[r.capaian] || ""}</td><td>{r.akar}</td><td>{r.benahi}</td></tr>) : kosong(10, 5)}</tbody>
+            <thead><tr><th style={{ width: 30 }}>No</th><th>Indikator</th><th style={{ width: 70 }}>Capaian</th><th style={{ width: 50 }}>Skor</th><th>Akar Masalah</th><th>Rencana Benahi</th></tr></thead>
+            <tbody>{rapor.rows?.length ? rapor.rows.map((r, i) => <tr key={i}><td className="c">{i + 1}</td><td>{r.kode} {r.indikator}</td><td className="c">{CAPAIAN[r.capaian] || ""}</td><td className="c">{r.skor}</td><td>{r.akar}</td><td style={{ whiteSpace: "pre-wrap" }}>{r.benahi}</td></tr>) : kosong(10, 6)}</tbody>
           </table>
           {rapor.catatan && <><p style={tebal}>Catatan:</p><p style={paragraf}>{rapor.catatan}</p></>}
           {ttdTim(rapor.tanggal)}

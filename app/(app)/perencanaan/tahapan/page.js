@@ -8,6 +8,7 @@ import { rp } from "@/lib/format";
 import { PageHeader, Card, Alert, Empty } from "@/components/ui";
 import TahapanForm from "@/components/TahapanForm";
 import BerkasTahapan from "@/components/BerkasTahapan";
+import UnggahRapor from "@/components/UnggahRapor";
 import KebutuhanKeRkas from "@/components/KebutuhanKeRkas";
 import { CheckCircle2, Circle, Printer, ArrowRight, ClipboardList } from "lucide-react";
 
@@ -107,10 +108,11 @@ export default async function Tahapan({ searchParams }) {
             <Alert tone="yellow" title="Periksa urutan tanggal">{janggal.join(", ")} tercatat setelah tanggal rapat, padahal hasilnya menjadi bahan rapat.</Alert>
           )}
 
+          {langkah === "rapor" && <UnggahRapor tahunId={t.id} terisi={!!py.rapor_data?.rows?.length} />}
           <Card title={JUDUL[langkah]} action={cetak.length > 0 && (
             <span className="flex shrink-0 flex-wrap justify-end gap-2 pl-3">{cetak.map(([b, l]) => <Link key={b} href={`/cetak/penyusunan?bagian=${b}`} target="_blank" className="btn-outline btn-sm"><Printer size={14} /> {l}</Link>)}</span>
           )}>
-            {isi && <TahapanForm key={`${t.id}-${langkah}`} langkah={langkah} tahunId={t.id} {...isi} />}
+            {isi && <TahapanForm key={`${t.id}-${langkah}-${langkah === "rapor" ? berkas.filter((b) => b.jenis === "rapor").at(-1)?.id : ""}`} langkah={langkah} tahunId={t.id} {...isi} />}
             {langkah === "foto" && <BerkasTahapan tahunId={t.id} jenis={["foto"]} berkas={berkas} />}
             {rkas && (rkas.hasil.length === 0
               ? <Empty>{kebutuhan.length ? "Semua kebutuhan hasil telaah sudah ada di RKAS." : <>Belum ada kebutuhan. Catat dulu di <Link href="?langkah=telaah" className="font-semibold text-brand-700 underline">Telaah kebutuhan</Link>.</>}</Empty>
@@ -121,7 +123,7 @@ export default async function Tahapan({ searchParams }) {
               </>)}
           </Card>
 
-          {langkah === "rapor" && <Card title="Unduhan Rapor Pendidikan (opsional)"><BerkasTahapan tahunId={t.id} jenis={["rapor"]} berkas={berkas} /></Card>}
+          {langkah === "rapor" && <Card title="Berkas Rapor Pendidikan"><BerkasTahapan tahunId={t.id} jenis={["rapor"]} berkas={berkas} /></Card>}
           {langkah === "notulen" && (
             <Card title="Berkas bertanda tangan">
               <p className="mb-4 text-sm text-slate-600">Simpan notulen di atas, cetak bersama daftar hadir, minta tanda tangan, lalu unggah hasil pindai atau fotonya.</p>

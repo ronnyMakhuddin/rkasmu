@@ -5,7 +5,7 @@ import { ChevronDown, Plus, Trash2, Wand2 } from "lucide-react";
 import CariBarang from "./CariBarang";
 import { simpanTahap } from "@/lib/penyusunan-actions";
 import { BULAN, KOMPONEN } from "@/lib/constants";
-import { CAPAIAN, DASAR, PRIORITAS, UNSUR, INDIKATOR_AWAL, biaya, totalBiaya } from "@/lib/tahapan";
+import { CAPAIAN, DASAR, PRIORITAS, UNSUR, INDIKATOR_AWAL, biaya, perluBenahi, totalBiaya } from "@/lib/tahapan";
 
 const fmt = (n) => Math.round(Number(n || 0)).toLocaleString("id-ID");
 const idBaru = () => Math.random().toString(36).slice(2, 12).padEnd(8, "0");
@@ -93,10 +93,12 @@ function IsiRapor({ data }) {
               <Isian label="Capaian" className="flex-1"><Pilihan opsi={CAPAIAN} kosong="Pilih capaian" value={r.capaian} onChange={(capaian) => ganti(r._k, { capaian })} /></Isian>
               <Hapus apa={`indikator ${r.indikator}`} onClick={() => hapus(r._k)} />
             </div>
-            {["sedang", "kurang"].includes(r.capaian) && (
+            {r.skor && <p className="-mt-1 text-xs tabular-nums text-slate-600 sm:col-span-6">Skor {r.skor}{r.skor_lalu && `, tahun sebelumnya ${r.skor_lalu}`}</p>}
+            {!perluBenahi(r) && r.akar && <p className="text-xs text-slate-600 sm:col-span-6">Bisa diperhatikan: {r.akar}</p>}
+            {perluBenahi(r) && (
               <>
-                <Isian label="Akar masalah" className="sm:col-span-3"><textarea rows={2} value={r.akar} onChange={(e) => ganti(r._k, { akar: e.target.value })} className="input" /></Isian>
-                <Isian label="Rencana benahi (kegiatan yang dibutuhkan)" className="sm:col-span-3"><textarea rows={2} value={r.benahi} onChange={(e) => ganti(r._k, { benahi: e.target.value })} className="input" /></Isian>
+                <Isian label="Akar masalah" className="sm:col-span-3"><textarea rows={r.akar?.length > 80 ? 4 : 2} value={r.akar} onChange={(e) => ganti(r._k, { akar: e.target.value })} className="input" /></Isian>
+                <Isian label="Rencana benahi (kegiatan yang dibutuhkan)" className="sm:col-span-3"><textarea rows={r.benahi?.length > 80 ? 4 : 2} value={r.benahi} onChange={(e) => ganti(r._k, { benahi: e.target.value })} className="input" /></Isian>
               </>
             )}
           </div>
@@ -195,11 +197,48 @@ function Kebutuhan({ r, ganti, hapus, kegiatan, rekening, sumber, diRkas }) {
   );
 }
 
+/** Kegiatan ARKAS yang disarankan Rapor Pendidikan; dipilih sekolah, tidak otomatis menjadi kebutuhan. */
+function UsulanRapor({ rapor, rows, tambah }) {
+  const [pilih, setPilih] = useState([]);
+  const TINGKAT = ["kurang", "sedang", "baik"];
+  const peta = Object.fromEntries(rapor.rows.map((r) => [r.kode, r]));
+  const daftar = rapor.usulan.map((u) => {
+    const ind = u.indikator.map((k) => peta[k]).filter(Boolean).sort((a, b) => TINGKAT.indexOf(a.capaian) - TINGKAT.indexOf(b.capaian));
+    return { ...u, ind, t: TINGKAT.indexOf(ind[0]?.capaian ?? "baik") };
+  }).filter((u) => !rows.some((r) => r.dasar === "rapor" && (r.usulan === u.nama || r.kebutuhan === u.nama))).sort((a, b) => a.t - b.t);
+  if (!daftar.length) return null;
+  const terpilih = daftar.filter((u) => pilih.includes(u.nama));
+  const kirim = () => {
+    tambah(...terpilih.map((u) => ({
+      ...KEBUTUHAN_BARU, id: idBaru(), kebutuhan: u.nama, usulan: u.nama, kegiatan_kode: u.kegiatan_kode, dasar: "rapor", prioritas: ["tinggi", "tinggi", "sedang"][u.t] || "sedang",
+      alasan: u.ind.map((r) => `${r.kode} ${r.indikator}: ${CAPAIAN[r.capaian]}`).join("; ").slice(0, 1000),
+    })));
+    setPilih([]);
+  };
+  return (
+    <details className="rounded-lg border border-slate-200" open={rows.length === 0 || undefined} onChange={(e) => e.stopPropagation()}>
+      <summary className="cursor-pointer p-3 text-sm font-semibold text-slate-900">Kegiatan yang disarankan Rapor Pendidikan {rapor.tahun_rapor} ({daftar.length})</summary>
+      <div className="border-t border-slate-100 p-3">
+        <p className="mb-2 text-sm text-slate-600">Pilih yang memang dibutuhkan sekolah, lalu isi volume dan perkiraan harganya. Urut dari capaian terendah.</p>
+        <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+          {daftar.map((u) => (
+            <li key={u.nama}><label className="flex items-start gap-3 py-2 text-sm">
+              <input type="checkbox" checked={pilih.includes(u.nama)} onChange={(e) => setPilih((p) => (e.target.checked ? [...p, u.nama] : p.filter((x) => x !== u.nama)))} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" />
+              <span><span className="text-slate-900">{u.nama}</span><span className="block text-xs text-slate-600">{u.ind.map((r) => `${r.indikator} (${CAPAIAN[r.capaian]})`).join(", ")}{!u.kegiatan_kode && ". Kode kegiatan ARKAS dipilih sendiri"}</span></span>
+            </label></li>
+          ))}
+        </ul>
+        <button type="button" disabled={!terpilih.length} onClick={kirim} className="btn-outline btn-sm mt-3"><Plus size={14} /> Tambahkan {terpilih.length || ""} ke kebutuhan</button>
+      </div>
+    </details>
+  );
+}
+
 function IsiTelaah({ data, rapor, masuk, pagu, ...ref }) {
   const { rows, ganti, tambah, hapus } = useRows(data?.rows || []);
   const total = totalBiaya(rows);
   const ada = new Set(rows.map((r) => r.alasan));
-  const usulan = (rapor?.rows || []).filter((r) => r.benahi && ["sedang", "kurang"].includes(r.capaian))
+  const usulan = (rapor?.usulan?.length ? [] : rapor?.rows || []).filter((r) => r.benahi && perluBenahi(r))
     .map((r) => ({ ...KEBUTUHAN_BARU, id: idBaru(), kebutuhan: r.benahi.slice(0, 500), alasan: `${r.indikator}: ${CAPAIAN[r.capaian]}${r.akar ? `. ${r.akar}` : ""}`.slice(0, 1000), dasar: "rapor", prioritas: r.capaian === "kurang" ? "tinggi" : "sedang" }))
     .filter((r) => !ada.has(r.alasan));
   return (
@@ -209,6 +248,7 @@ function IsiTelaah({ data, rapor, masuk, pagu, ...ref }) {
       </div>
       <Rows rows={rows} />
       {usulan.length > 0 && <button type="button" className="btn-outline btn-sm" onClick={() => tambah(...usulan)}><Wand2 size={14} /> Ambil {usulan.length} rencana benahi dari Rapor Pendidikan</button>}
+      {rapor?.usulan?.length > 0 && <UsulanRapor rapor={rapor} rows={rows} tambah={tambah} />}
       {rows.length === 0 && <p className="text-sm text-slate-600">Catat apa yang benar-benar dibutuhkan sekolah tahun ini. Kebutuhan ini nanti bisa langsung dimasukkan ke rincian RKAS.</p>}
       <div className="space-y-2">
         {rows.map((r) => <Kebutuhan key={r._k} r={r} ganti={ganti} hapus={hapus} diRkas={masuk[r.id]} {...ref} />)}
