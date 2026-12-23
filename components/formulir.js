@@ -17,6 +17,7 @@ export function useRows(awal) {
     rows,
     ganti: (k, isi) => setRows((x) => x.map((r) => (r._k === k ? { ...r, ...isi } : r))),
     tambah: (...baru) => setRows((x) => [...x, ...baru.map((r) => ({ ...r, _k: idBaru() }))]),
+    atur: (baru) => setRows(() => baru.map((r) => (r._k ? r : { ...r, _k: idBaru() }))),
     hapus: (k) => setRows((x) => x.filter((r) => r._k !== k)),
   };
 }
