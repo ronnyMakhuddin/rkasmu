@@ -50,6 +50,15 @@ async function simpanLogo(fd) {
   redirect("/pengaturan?ok=logo");
 }
 
+async function simpanGuru(fd) {
+  "use server";
+  await requireUser(["admin", "kepsek", "bendahara", "operator"]);
+  const nama = [...new Set(String(fd.get("guru") || "").split("\n").map((x) => x.replace(/\s+/g, " ").trim().slice(0, 150)).filter(Boolean))].slice(0, 200);
+  await q("UPDATE sekolah SET daftar_guru=$1, updated_at=now() WHERE id=1", [nama.sort((a, b) => a.localeCompare(b, "id")).join("\n") || null]);
+  revalidatePath("/", "layout");
+  redirect("/pengaturan?ok=guru");
+}
+
 async function tambahTahun(fd) {
   "use server";
   await requireUser(["admin", "kepsek", "bendahara"]);
@@ -118,7 +127,7 @@ async function muatUlangReferensi() {
   redirect("/pengaturan?ok=ref");
 }
 
-const MSG = { sekolah: "Identitas sekolah disimpan.", user: "Pengguna disimpan.", pw: "Kata sandi diganti.", ref: "Referensi ARKAS dimuat ulang.", salin: "RKAS berhasil disalin.", logo: "Logo sekolah diperbarui." };
+const MSG = { guru: "Daftar guru disimpan.", sekolah: "Identitas sekolah disimpan.", user: "Pengguna disimpan.", pw: "Kata sandi diganti.", ref: "Referensi ARKAS dimuat ulang.", salin: "RKAS berhasil disalin.", logo: "Logo sekolah diperbarui." };
 const ERR = { user: "Username wajib & kata sandi minimal 6 karakter.", pw: "Kata sandi lama salah atau kata sandi baru kurang dari 6 karakter.", logo: "Pilih file gambar PNG/JPG/WEBP/SVG maksimal 2 MB." };
 
 export default async function Pengaturan({ searchParams }) {
@@ -167,6 +176,13 @@ export default async function Pengaturan({ searchParams }) {
             <Field label="Tarif PPN efektif (%)" hint="11% (12% × DPP 11/12)"><input name="ppn_persen" type="number" step="0.01" defaultValue={Number(s.ppn_persen || 11)} className="input" /></Field>
             <Field label="Batas nilai perbaikan bangunan ringan (Rp)" hint="Batas kapitalisasi Pergub Jatim 52/2024: 17.400.000"><input name="batas_perbaikan" type="number" defaultValue={Number(s.batas_perbaikan || 17400000)} className="input" /></Field>
             <div className="sm:col-span-2 lg:col-span-3"><button className="btn-primary">Simpan Identitas</button></div>
+          </form>
+        </Card>
+
+        <Card title="Daftar Guru">
+          <form action={simpanGuru} className="space-y-3">
+            <Field label="Nama guru, satu per baris. Menjadi pilihan penanggung jawab di RKJM dan RKT."><textarea name="guru" rows={8} defaultValue={s.daftar_guru || ""} key={s.daftar_guru} className="input" /></Field>
+            <button className="btn-primary">Simpan Daftar Guru</button>
           </form>
         </Card>
 

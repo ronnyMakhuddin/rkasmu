@@ -69,4 +69,16 @@ export function Pilihan({ opsi, value, kosong, onChange, ...p }) {
   );
 }
 
+/** Pilihan nama guru. Nama lama yang tidak ada di daftar tetap tampil supaya isinya tidak hilang. */
+export function PilihGuru({ guru, value, onChange }) {
+  if (!guru.length) return <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Isi daftar guru di Pengaturan" className="input" />;
+  return (
+    <select value={value || ""} onChange={(e) => onChange(e.target.value)} className="input">
+      <option value="">Pilih guru</option>
+      {value && !guru.includes(value) && <option value={value}>{value} (tidak ada di daftar)</option>}
+      {guru.map((g) => <option key={g} value={g}>{g}</option>)}
+    </select>
+  );
+}
+
 export const Hapus = ({ onClick, apa }) => <button type="button" onClick={onClick} aria-label={`Hapus ${apa}`} className="btn-ghost btn-sm text-red-600"><Trash2 size={15} /></button>;

@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Form, Hapus, Isian, Pilihan, Rows, fmt, idBaru, useRows } from "./formulir";
+import { Form, Hapus, Isian, PilihGuru, Pilihan, Rows, fmt, idBaru, useRows } from "./formulir";
 import { simpanRkt } from "@/lib/rencana-actions";
 import { kondisi } from "@/lib/rencana";
 import { BULAN } from "@/lib/constants";
 
 const OPSI_BULAN = Object.fromEntries(BULAN.map((b, i) => [i + 1, b]));
 
-function Kegiatan({ r, ganti, hapus, kegiatan, disarankan }) {
+function Kegiatan({ r, ganti, hapus, kegiatan, disarankan, guru }) {
   const set = (isi) => ganti(r._k, isi);
   return (
     <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-6">
@@ -18,7 +18,7 @@ function Kegiatan({ r, ganti, hapus, kegiatan, disarankan }) {
       </div>
       <Isian label="Akar masalah" className="sm:col-span-6"><input value={r.akar || ""} onChange={(e) => set({ akar: e.target.value })} className="input" /></Isian>
       <Isian label="Penjelasan implementasi" className="sm:col-span-6"><textarea rows={r.penjelasan.length > 160 ? 4 : 2} value={r.penjelasan} onChange={(e) => set({ penjelasan: e.target.value })} className="input" /></Isian>
-      <Isian label="Penanggung jawab" className="sm:col-span-2"><input value={r.pj} onChange={(e) => set({ pj: e.target.value })} className="input" /></Isian>
+      <Isian label="Penanggung jawab" className="sm:col-span-2"><PilihGuru guru={guru} value={r.pj} onChange={(pj) => set({ pj })} /></Isian>
       <Isian label="Mulai" className="sm:col-span-2"><Pilihan opsi={OPSI_BULAN} kosong="Pilih bulan" value={r.mulai} onChange={(v) => set({ mulai: Number(v) || null })} /></Isian>
       <Isian label="Selesai" className="sm:col-span-2"><Pilihan opsi={OPSI_BULAN} kosong="Pilih bulan" value={r.selesai} onChange={(v) => set({ selesai: Number(v) || null })} /></Isian>
       <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={!!r.biaya} onChange={(e) => set({ biaya: e.target.checked })} className="h-4 w-4 accent-emerald-700" /> Membutuhkan biaya</label>
@@ -54,7 +54,7 @@ function Saran({ daftar, onTambah }) {
   );
 }
 
-function Isi({ rkt, kelompok, rekomendasi, kegiatan, tahun }) {
+function Isi({ rkt, kelompok, rekomendasi, kegiatan, tahun, guru }) {
   const { rows, ganti, tambah, hapus } = useRows(kelompok.flatMap((p) => p.kegiatan.map((k) => ({ ...k, program_id: p.id }))));
   const baru = (program_id, isi = {}) => ({ id: idBaru(), program_id, rekom_id: "", akar: "", kegiatan: "", kegiatan_kode: "", penjelasan: "", biaya: true, pj: "", mulai: null, selesai: null, ...isi });
   const dipakai = new Set(rows.map((r) => r.rekom_id));
@@ -72,7 +72,7 @@ function Isi({ rkt, kelompok, rekomendasi, kegiatan, tahun }) {
             <p className="mt-1 text-xs tabular-nums text-slate-600">{[kondisi(p) && `Kondisi awal: ${kondisi(p)}`, p.sasaran && `Target ${tahun}: ${p.sasaran}`].filter(Boolean).join(" · ")}</p>
             {p.akar && <p className="mt-1 text-xs text-slate-600">Akar masalah: {p.akar}</p>}
           </div>
-          {rows.filter((r) => r.program_id === p.id).map((r) => <Kegiatan key={r._k} r={r} ganti={ganti} hapus={hapus} kegiatan={kegiatan} disarankan={arkas(r)} />)}
+          {rows.filter((r) => r.program_id === p.id).map((r) => <Kegiatan key={r._k} r={r} ganti={ganti} hapus={hapus} kegiatan={kegiatan} disarankan={arkas(r)} guru={guru} />)}
           {p.id && <>
             <Saran daftar={rekomendasi.filter((u) => u.kode === p.kode && !dipakai.has(u.id))} onTambah={(us) => tambah(...us.map((u) => baru(p.id, { rekom_id: u.id, akar: u.akar, kegiatan: u.benahi, penjelasan: u.implementasi, biaya: u.arkas.length > 0, pj: p.pj })))} />
             <button type="button" onClick={() => tambah(baru(p.id, { pj: p.pj }))} className="btn-outline btn-sm"><Plus size={14} /> Tambah kegiatan</button>
