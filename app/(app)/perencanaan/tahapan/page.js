@@ -6,6 +6,7 @@ import { getTahapan, realisasiBosp, periksaKebutuhan } from "@/lib/penyusunan";
 import { CAPAIAN, PRIORITAS, tanggalJanggal, urutPrioritas, biaya } from "@/lib/tahapan";
 import { getGuru, getRencana } from "@/lib/rencana-data";
 import { ID_BARANG_SARAN } from "@/lib/saran-kebutuhan";
+import { ID_BARANG_RUTIN, maksHonor } from "@/lib/saran-rutin";
 import { rp } from "@/lib/format";
 import { PageHeader, Card, Alert, Empty } from "@/components/ui";
 import TahapanForm from "@/components/TahapanForm";
@@ -51,12 +52,16 @@ export default async function Tahapan({ searchParams }) {
   } else if (langkah === "evaluasi") {
     isi = { data: py.evaluasi_data, tahunBerjalan: t.tahun - 1, dariBku: await realisasiBosp(t.tahun - 1) };
   } else if (langkah === "telaah") {
-    const [kegiatan, rekening, sumber, { kelompok: program }, barang, guru] = await Promise.all([
+    const [kegiatan, rekening, sumber, { kelompok: program }, barang, guru, sekolah, [rkasLain]] = await Promise.all([
       q("SELECT kode, sub_program, uraian FROM ref_kegiatan ORDER BY sub_program, kode"), q("SELECT kode, nama, blok FROM ref_rekening ORDER BY blok, kode"), getSumberDana(t.id), getRencana(t),
-      q("SELECT id, nama, satuan, kode_rekening, harga_maks::float8 AS harga_maks FROM ref_barang WHERE id = ANY($1::text[])", [ID_BARANG_SARAN]), getGuru()]);
+      q("SELECT id, nama, satuan, kode_rekening, harga_maks::float8 AS harga_maks FROM ref_barang WHERE id = ANY($1::text[])", [[...ID_BARANG_SARAN, ...ID_BARANG_RUTIN]]), getGuru(), getSekolah(),
+      q(`SELECT COALESCE(sum(r.jumlah), 0)::float8 AS total, COALESCE(sum(r.jumlah) FILTER (WHERE r.komponen='l'), 0)::float8 AS honor, COALESCE(sum(r.jumlah) FILTER (WHERE r.is_buku), 0)::float8 AS buku
+         FROM rkas_item r JOIN sumber_dana s ON s.id=r.sumber_dana_id WHERE r.tahun_id=$1 AND s.kode='BOSP_REG' AND r.kebutuhan_id IS NULL`, [t.id])]);
+    const reguler = sumber.filter((s) => s.kode === "BOSP_REG");
     isi = {
       rkt: program.flatMap((p) => p.kegiatan.map((k) => ({ id: k.id, kegiatan: k.kegiatan, kegiatan_kode: k.kegiatan_kode, biaya: k.biaya, mulai: k.mulai, capaian: p.capaian, alasan: `${p.kode} ${p.indikator}${p.capaian ? `: ${CAPAIAN[p.capaian]}` : ""}${k.akar ? `. Akar masalah: ${k.akar}` : ""}`.trim() }))),
       barang: Object.fromEntries(barang.map((b) => [b.id, b])), jumlahGuru: guru.length,
+      rutin: reguler.length === 1 && Number(reguler[0].pagu) > 0 ? { pagu: Number(reguler[0].pagu), sumberId: reguler[0].id, lain: rkasLain, status: sekolah.status, maks: maksHonor(sekolah.status) } : null,
       data: py.telaah_data, rapor: py.rapor_data, masuk, pagu: sumber.reduce((a, s) => a + Number(s.pagu), 0), sumber: sumber.map((s) => ({ id: s.id, nama: s.nama })),
       kegiatan: kelompok(kegiatan, "sub_program"), rekening: kelompok(rekening, "blok"),
     };
